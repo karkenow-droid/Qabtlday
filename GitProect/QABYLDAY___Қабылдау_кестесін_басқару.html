@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QABYLDAY — Қабылдау кестесін басқару</title>
+  <!-- Google Fonts with full Kazakh Cyrillic support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Manrope', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            milky: '#F7F7F4',
+            graphite: '#111318',
+            secondary: '#525866',
+            muted: '#8A909E',
+            deepblue: '#0B1B3F',
+            electric: '#0055FF',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #F7F7F4;
+      --surface: #FFFFFF;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #111318;
+      --text-2: #525866;
+      --text-3: #8A909E;
+      --deep: #0B1B3F;
+      --electric: #0055FF;
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-swiss {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: transform 0.32s var(--ease-out-expo), box-shadow 0.32s var(--ease-out-expo), border-color 0.25s ease;
+    }
+
+    .card-swiss-hover:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: 0 12px 32px -12px rgba(11, 27, 63, 0.09);
+    }
+
+    .glass-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .glass-backdrop {
+      background: rgba(11, 27, 63, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .btn-primary {
+      background: var(--electric);
+      color: #FFFFFF;
+      border-radius: 11px;
+      font-weight: 600;
+      transition: background-color 0.2s ease, transform 0.16s var(--ease-out-expo), box-shadow 0.25s ease;
+      box-shadow: 0 4px 14px rgba(0, 85, 255, 0.22);
+    }
+    .btn-primary:hover {
+      background: var(--deep);
+      box-shadow: 0 6px 20px rgba(11, 27, 63, 0.25);
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      font-weight: 500;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--ease-out-expo);
+    }
+    .btn-secondary:hover {
+      background: #F4F5F7;
+      border-color: rgba(15, 23, 42, 0.24);
+    }
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Non-working hours subtle diagonal hatch */
+    .hatch-muted {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #F7F7F4,
+        #F7F7F4 6px,
+        #EFEFE9 6px,
+        #EFEFE9 12px
+      );
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.42s var(--ease-out-expo) both;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal-in {
+      animation: modalIn 0.3s var(--ease-out-expo) both;
+    }
+
+    @keyframes drawerIn {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .animate-drawer-in {
+      animation: drawerIn 0.34s var(--ease-out-expo) both;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.38s ease-in-out;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #EFEFEA 25%, #F8F8F5 50%, #EFEFEA 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+      border-radius: 10px;
+    }
+
+    @keyframes toastProgress {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    .toast-progress {
+      transform-origin: left center;
+      animation: toastProgress var(--duration, 4200ms) linear forwards;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.88); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2.2s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.16);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    .status-scheduled { color: #0055FF; background: #EEF4FF; border: 1px solid #C7DBFF; }
+    .status-in_progress { color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; }
+    .status-completed { color: #0F766E; background: #ECFDF5; border: 1px solid #A7F3D0; }
+    .status-cancelled { color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; }
+
+    /* Focus rings */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid #0055FF;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Desktop Fixed Sidebar -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-slate-900/[0.08] z-30">
+    <!-- Brand -->
+    <div class="px-6 py-6 flex items-center gap-3 border-b border-slate-900/[0.06]">
+      <div class="w-10 h-10 rounded-xl bg-deepblue flex items-center justify-center shrink-0 shadow-sm">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="4" width="11" height="11" rx="3" stroke="#FFFFFF" stroke-width="2" />
+          <rect x="10" y="9" width="11" height="11" rx="3" stroke="#0055FF" stroke-width="2" fill="#0B1B3F" />
+          <circle cx="15.5" cy="14.5" r="2" fill="#0055FF" />
+        </svg>
+      </div>
+      <div>
+        <div class="font-display font-extrabold tracking-tight text-[18px] text-deepblue leading-none">QABYLDAY</div>
+        <div class="font-mono text-[10px] tracking-[0.14em] text-muted uppercase mt-1">ҚАБЫЛДАУ КЕСТЕСІ</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav id="desktop-nav" class="flex-1 px-4 py-6 space-y-1.5" aria-label="Негізгі навигация">
+      <!-- Populated by JS -->
+    </nav>
+
+    <!-- Sidebar footer info -->
+    <div class="p-4 m-4 rounded-xl bg-milky border border-slate-900/[0.06]">
+      <div class="flex items-center gap-2 text-xs font-medium text-graphite">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+        <span>Қайшылықты тексеру белсенді</span>
+      </div>
+      <p class="text-[11px] text-secondary mt-1.5 leading-relaxed">
+        Қабаттасатын уақыт автоматты түрде анықталып, бұғатталады.
+      </p>
+      <div class="mt-3 pt-3 border-t border-slate-900/[0.06] flex items-center justify-between text-[11px] font-mono text-muted">
+        <span>V2.4</span>
+        <span>ASTANA · UTC+5</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-8">
+
+    <!-- Sticky Glass Top Header -->
+    <header class="sticky top-0 z-20 glass-header px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Mobile Brand + Active Date -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-deepblue flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="11" height="11" rx="3" stroke="#FFFFFF" stroke-width="2" />
+              <rect x="10" y="9" width="11" height="11" rx="3" stroke="#0055FF" stroke-width="2" fill="#0B1B3F" />
+              <circle cx="15.5" cy="14.5" r="2" fill="#0055FF" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="header-date-label" class="font-display font-bold text-sm sm:text-base text-graphite truncate tabular-nums">Сәрсенбі, 23 желтоқсан 2026</span>
+              <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-medium text-emerald-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+                Жүйе белсенді
+              </span>
+            </div>
+            <div class="text-[11px] text-muted hidden sm:block font-mono">QABYLDAY · Корпоративтік кеңес беру платформасы</div>
+          </div>
+        </div>
+
+        <!-- Header Right Controls -->
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Global Quick Search -->
+          <div class="relative hidden md:block">
+            <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="global-search"
+              type="text"
+              placeholder="Іздеу: маман, келуші, тақырып..."
+              class="w-60 xl:w-72 pl-9 pr-3 py-2 text-xs rounded-xl bg-milky border border-slate-900/[0.08] focus:bg-white transition-colors"
+              aria-label="Жаһандық іздеу"
+            />
+          </div>
+
+          <!-- Date quick picker button -->
+          <input
+            id="header-date-input"
+            type="date"
+            class="hidden sm:block px-2.5 py-2 text-xs font-mono tabular-nums rounded-xl bg-white border border-slate-900/[0.1] text-graphite cursor-pointer"
+            aria-label="Белсенді күнді таңдау"
+            title="Күнді ауыстыру"
+          />
+
+          <!-- Reset Demo Data -->
+          <button
+            id="reset-demo-btn"
+            class="btn-secondary p-2.5 text-secondary hover:text-deepblue"
+            title="Демо деректерді қалпына келтіру"
+            aria-label="Демо деректерді қалпына келтіру"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
+
+          <!-- Primary CTA -->
+          <button
+            id="header-new-apt-btn"
+            class="btn-primary px-3.5 sm:px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Жаңа жазба</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="app-main" class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto">
+      <!-- Views dynamically rendered here -->
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-header border-t border-slate-900/[0.08] border-b-0 px-2 py-2 flex items-center justify-around" aria-label="Мобильді навигация">
+    <!-- Populated by JS -->
+  </nav>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[80] flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm pointer-events-none" aria-live="polite"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Drawer Root -->
+  <div id="drawer-root" class="fixed inset-0 z-[55] hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Floating Chart Tooltip -->
+  <div id="chart-tooltip" class="fixed z-[90] pointer-events-none hidden px-3 py-2 rounded-xl bg-deepblue text-white text-xs shadow-xl border border-white/10"></div>
+
+  <script>
+    /* =========================================================================
+       QABYLDAY — Modular Application Architecture
+       1. Constants & Kazakh Localization
+       2. Demo Seed Data (strictly non-medical corporate consulting)
+       3. OverlapEngine (time-overlap conflict detection)
+       4. Store (state management + localStorage persistence)
+       5. ToastManager
+       6. Charts (SVG Weekly Load Bar Chart & Status Donut Chart)
+       7. View Renderers (Dashboard, Specialists, Appointments, Schedule)
+       8. Modals & Drawers (Booking/Reschedule, Specialist Form, Detail, Confirm)
+    ========================================================================= */
+
+    const STORAGE_KEY = 'qabylday_v1_state';
+    const DEFAULT_DATE = '2026-12-23'; // Сәрсенбі, 23 желтоқсан 2026
+
+    const KK = {
+      months: [
+        'Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым',
+        'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'
+      ],
+      monthsGen: [
+        'қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым',
+        'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'
+      ],
+      weekdaysFull: ['Жексенбі', 'Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі'],
+      weekdaysShort: ['Жс', 'Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб'],
+      // Monday-first order for UI calendars & specialist day selectors
+      monFirstDays: [1, 2, 3, 4, 5, 6, 0],
+      statuses: {
+        scheduled: { label: 'Жоспарланған', cls: 'status-scheduled', color: '#0055FF' },
+        in_progress: { label: 'Қабылдауда', cls: 'status-in_progress', color: '#D97706' },
+        completed: { label: 'Аяқталған', cls: 'status-completed', color: '#0F766E' },
+        cancelled: { label: 'Бас тартылған', cls: 'status-cancelled', color: '#B91C1C' },
+      },
+      accents: ['#0055FF', '#0B1B3F', '#0F766E', '#4F46E5', '#D97706', '#BE123C'],
+    };
+
+    const NAV_ITEMS = [
+      {
+        id: 'dashboard',
+        label: 'Басқару панелі',
+        idx: '01',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>`
+      },
+      {
+        id: 'specialists',
+        label: 'Мамандар',
+        idx: '02',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`
+      },
+      {
+        id: 'appointments',
+        label: 'Жазбалар',
+        idx: '03',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>`
+      },
+      {
+        id: 'schedule',
+        label: 'Кесте',
+        idx: '04',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`
+      },
+    ];
+
+    /* -------------------------------------------------------------------------
+       Date & Formatting Utilities
+    ------------------------------------------------------------------------- */
+    function parseISODate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, delta) {
+      const d = parseISODate(dateStr);
+      d.setDate(d.getDate() + delta);
+      return toISODate(d);
+    }
+
+    function formatDateLongKK(dateStr) {
+      const d = parseISODate(dateStr);
+      return `${KK.weekdaysFull[d.getDay()]}, ${d.getDate()} ${KK.monthsGen[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function formatDateShortKK(dateStr) {
+      const d = parseISODate(dateStr);
+      return `${d.getDate()} ${KK.monthsGen[d.getMonth()]}`;
+    }
+
+    function getDayOfWeek(dateStr) {
+      return parseISODate(dateStr).getDay(); // 0=Sun..6=Sat
+    }
+
+    function getWeekDates(dateStr) {
+      const d = parseISODate(dateStr);
+      const day = d.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diffToMon);
+      const res = [];
+      for (let i = 0; i < 7; i++) {
+        res.push(toISODate(d));
+        d.setDate(d.getDate() + 1);
+      }
+      return res;
+    }
+
+    function getInitials(name) {
+      const parts = (name || '').trim().split(/\s+/);
+      if (parts.length === 0) return '??';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* -------------------------------------------------------------------------
+       2. Demo Seed Data (Strictly non-medical corporate/consulting data)
+    ------------------------------------------------------------------------- */
+    function createSeedData() {
+      const specialists = [
+        {
+          id: 'sp-1',
+          name: 'Айгүл Нұрланова',
+          specialty: 'Қаржылық кеңесші',
+          room: 'A-201',
+          workingDays: [1, 2, 3, 4, 5],
+          workStart: '09:00',
+          workEnd: '18:00',
+          accent: '#0055FF',
+        },
+        {
+          id: 'sp-2',
+          name: 'Ерлан Сағындықов',
+          specialty: 'IT-сәулетші',
+          room: 'B-304',
+          workingDays: [1, 2, 3, 4, 5],
+          workStart: '09:30',
+          workEnd: '18:30',
+          accent: '#0B1B3F',
+        },
+        {
+          id: 'sp-3',
+          name: 'Мәдина Төлегенова',
+          specialty: 'Заң кеңесшісі',
+          room: 'A-205',
+          workingDays: [1, 3, 4, 5],
+          workStart: '10:00',
+          workEnd: '17:00',
+          accent: '#0F766E',
+        },
+        {
+          id: 'sp-4',
+          name: 'Дәурен Қасымов',
+          specialty: 'Бизнес-стратег',
+          room: 'C-102',
+          workingDays: [2, 3, 4, 5, 6],
+          workStart: '09:00',
+          workEnd: '17:00',
+          accent: '#4F46E5',
+        },
+        {
+          id: 'sp-5',
+          name: 'Әсем Бекболатова',
+          specialty: 'HR кеңесшісі',
+          room: 'B-301',
+          workingDays: [1, 2, 3, 4, 5],
+          workStart: '08:30',
+          workEnd: '16:30',
+          accent: '#D97706',
+        },
+      ];
+
+      const appointments = [
+        // TODAY: 2026-12-23 (Wednesday / Сәрсенбі)
+        { id: 'apt-101', specialistId: 'sp-1', date: '2026-12-23', startTime: '09:00', endTime: '09:30', clientName: 'Динара Әлиева', topic: 'Бюджет жоспарлау', status: 'completed' },
+        // REQUIRED CONFLICT DEMO: sp-1 at 10:00–11:00
+        { id: 'apt-102', specialistId: 'sp-1', date: '2026-12-23', startTime: '10:00', endTime: '11:00', clientName: 'Асхат Мұратов', topic: 'Жылдық қаржылық аудит', status: 'scheduled' },
+        { id: 'apt-103', specialistId: 'sp-1', date: '2026-12-23', startTime: '13:30', endTime: '14:30', clientName: 'Санжар Болатов', topic: 'Инвестициялық талдау', status: 'scheduled' },
+        { id: 'apt-104', specialistId: 'sp-2', date: '2026-12-23', startTime: '10:00', endTime: '11:00', clientName: 'Нұрбек Серіков', topic: 'Бұлттық инфрақұрылым', status: 'in_progress' },
+        { id: 'apt-105', specialistId: 'sp-2', date: '2026-12-23', startTime: '11:30', endTime: '12:30', clientName: 'Толғанай Сейітова', topic: 'API архитектурасы', status: 'scheduled' },
+        { id: 'apt-106', specialistId: 'sp-2', date: '2026-12-23', startTime: '15:00', endTime: '16:00', clientName: 'Қайрат Әбдірахманов', topic: 'Дерекқорды оңтайландыру', status: 'completed' },
+        { id: 'apt-107', specialistId: 'sp-3', date: '2026-12-23', startTime: '10:30', endTime: '11:30', clientName: 'Айнұр Омарова', topic: 'Келісімшарт сараптамасы', status: 'scheduled' },
+        { id: 'apt-108', specialistId: 'sp-3', date: '2026-12-23', startTime: '14:00', endTime: '15:00', clientName: 'Бақытжан Исмаилов', topic: 'Салық құқығы кеңесі', status: 'completed' },
+        { id: 'apt-109', specialistId: 'sp-4', date: '2026-12-23', startTime: '09:30', endTime: '10:30', clientName: 'Жанар Құрманова', topic: 'Нарыққа шығу стратегиясы', status: 'completed' },
+        { id: 'apt-110', specialistId: 'sp-4', date: '2026-12-23', startTime: '12:00', endTime: '13:00', clientName: 'Ерасыл Төлеуов', topic: 'Бизнес-модель талдауы', status: 'scheduled' },
+        { id: 'apt-111', specialistId: 'sp-5', date: '2026-12-23', startTime: '09:00', endTime: '09:45', clientName: 'Салтанат Есенғалиева', topic: 'Командалық бейімделу', status: 'completed' },
+        { id: 'apt-112', specialistId: 'sp-5', date: '2026-12-23', startTime: '11:00', endTime: '11:45', clientName: 'Тимур Қажымов', topic: 'Қызметтік сұхбат', status: 'cancelled' },
+
+        // Surrounding week (2026-12-21..2026-12-26) for rich charts & calendar
+        { id: 'apt-201', specialistId: 'sp-1', date: '2026-12-21', startTime: '10:00', endTime: '11:00', clientName: 'Марат Жұмабеков', topic: 'Қаржылық болжам', status: 'completed' },
+        { id: 'apt-202', specialistId: 'sp-2', date: '2026-12-21', startTime: '14:00', endTime: '15:30', clientName: 'Әлия Сапарова', topic: 'Киберқауіпсіздік шолуы', status: 'completed' },
+        { id: 'apt-203', specialistId: 'sp-3', date: '2026-12-21', startTime: '11:00', endTime: '12:00', clientName: 'Олжас Бекетов', topic: 'Корпоративтік жарғы', status: 'completed' },
+        { id: 'apt-204', specialistId: 'sp-4', date: '2026-12-22', startTime: '10:00', endTime: '11:00', clientName: 'Гүлнұр Дәулетова', topic: 'KPI жүйесін енгізу', status: 'completed' },
+        { id: 'apt-205', specialistId: 'sp-5', date: '2026-12-22', startTime: '13:00', endTime: '14:00', clientName: 'Азамат Кенжеев', topic: 'Кадрлық резерв', status: 'completed' },
+        { id: 'apt-206', specialistId: 'sp-1', date: '2026-12-22', startTime: '15:00', endTime: '16:00', clientName: 'Лаура Тілеубаева', topic: 'Кедендік төлемдер', status: 'cancelled' },
+        { id: 'apt-207', specialistId: 'sp-2', date: '2026-12-24', startTime: '11:00', endTime: '12:00', clientName: 'Дархан Қуанышев', topic: 'Микросервистер аудиті', status: 'scheduled' },
+        { id: 'apt-208', specialistId: 'sp-3', date: '2026-12-24', startTime: '13:00', endTime: '14:00', clientName: 'Индира Смағұлова', topic: 'Зияткерлік меншік', status: 'scheduled' },
+        { id: 'apt-209', specialistId: 'sp-4', date: '2026-12-24', startTime: '15:00', endTime: '16:00', clientName: 'Болат Қайыров', topic: 'Экспорттық нарық', status: 'scheduled' },
+        { id: 'apt-210', specialistId: 'sp-1', date: '2026-12-25', startTime: '10:00', endTime: '11:30', clientName: 'Әсел Нұрғалиева', topic: 'Капитал құрылымы', status: 'scheduled' },
+        { id: 'apt-211', specialistId: 'sp-5', date: '2026-12-25', startTime: '11:30', endTime: '12:30', clientName: 'Руслан Әбішев', topic: 'Мотивациялық бағдарлама', status: 'scheduled' },
+        { id: 'apt-212', specialistId: 'sp-4', date: '2026-12-26', startTime: '10:30', endTime: '11:30', clientName: 'Сая Жансейітова', topic: 'Франчайзинг моделі', status: 'scheduled' },
+      ];
+
+      return {
+        specialists,
+        appointments,
+        activeDate: DEFAULT_DATE,
+      };
+    }
+
+    /* -------------------------------------------------------------------------
+       3. OverlapEngine — Pure Time-Overlap Detection & Slot Computation
+    ------------------------------------------------------------------------- */
+    function toMinutes(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return 0;
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function fromMinutes(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function checkOverlap(existingList, candidate, excludeId = null) {
+      // Two active appointments overlap iff startA < endB && endA > startB
+      const cStart = toMinutes(candidate.startTime);
+      const cEnd = toMinutes(candidate.endTime);
+      if (cEnd <= cStart) {
+        return { valid: false, reason: 'invalid_range' };
+      }
+      const conflict = existingList.find((apt) => {
+        if (excludeId && apt.id === excludeId) return false;
+        if (apt.status === 'cancelled') return false;
+        if (apt.specialistId !== candidate.specialistId) return false;
+        if (apt.date !== candidate.date) return false;
+        const aStart = toMinutes(apt.startTime);
+        const aEnd = toMinutes(apt.endTime);
+        return cStart < aEnd && cEnd > aStart;
+      });
+      return conflict ? { valid: false, reason: 'overlap', conflict } : { valid: true };
+    }
+
+    function getOverlapSegment(startA, endA, startB, endB) {
+      const s = Math.max(toMinutes(startA), toMinutes(startB));
+      const e = Math.min(toMinutes(endA), toMinutes(endB));
+      return e > s ? `${fromMinutes(s)}–${fromMinutes(e)}` : '';
+    }
+
+    const OverlapEngine = {
+      toMinutes,
+      fromMinutes,
+      checkOverlap,
+      getOverlapSegment,
+      isWorkingDay(specialist, dateStr) {
+        return specialist.workingDays.includes(getDayOfWeek(dateStr));
+      },
+      isWithinWorkHours(specialist, startTime, endTime) {
+        return (
+          toMinutes(startTime) >= toMinutes(specialist.workStart) &&
+          toMinutes(endTime) <= toMinutes(specialist.workEnd)
+        );
+      },
+      generateSlots(specialist, dateStr, existingList, excludeId = null) {
+        if (!specialist || !this.isWorkingDay(specialist, dateStr)) return [];
+        const slots = [];
+        const start = toMinutes(specialist.workStart);
+        const end = toMinutes(specialist.workEnd);
+        for (let t = start; t + 30 <= end; t += 30) {
+          const sTime = fromMinutes(t);
+          const eTime = fromMinutes(t + 30);
+          const res = checkOverlap(existingList, {
+            specialistId: specialist.id,
+            date: dateStr,
+            startTime: sTime,
+            endTime: eTime,
+          }, excludeId);
+          slots.push({
+            startTime: sTime,
+            endTime: eTime,
+            free: res.valid,
+            conflict: res.conflict || null,
+          });
+        }
+        return slots;
+      },
+      countFreeSlotsForDate(specialists, appointments, dateStr) {
+        let total = 0;
+        for (const sp of specialists) {
+          const slots = this.generateSlots(sp, dateStr, appointments);
+          total += slots.filter((s) => s.free).length;
+        }
+        return total;
+      },
+    };
+
+    /* -------------------------------------------------------------------------
+       4. Store — Persistent Application State
+    ------------------------------------------------------------------------- */
+    const Store = {
+      state: {
+        specialists: [],
+        appointments: [],
+        activeDate: DEFAULT_DATE,
+        activeView: 'dashboard',
+        globalSearch: '',
+        calendarMonth: { year: 2026, month: 11 }, // Dec 2026 (0-indexed)
+        // Filters
+        spSearch: '',
+        spSpecialtyFilter: 'all',
+        aptSearch: '',
+        aptStatusFilter: 'all',
+        aptSpecialistFilter: 'all',
+        aptDateFilter: 'selected', // 'all' | 'selected' | 'week'
+        schedSpecialistFilter: 'all',
+        schedSlotFilter: 'all', // 'all' | 'free' | 'busy'
+        schedMode: 'timeline', // 'timeline' | 'matrix'
+      },
+
+      init() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.specialists) && Array.isArray(parsed.appointments)) {
+              this.state.specialists = parsed.specialists;
+              this.state.appointments = parsed.appointments;
+              this.state.activeDate = parsed.activeDate || DEFAULT_DATE;
+              const d = parseISODate(this.state.activeDate);
+              this.state.calendarMonth = { year: d.getFullYear(), month: d.getMonth() };
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('localStorage load failed, using seed data:', err);
+        }
+        this.resetDemo(false);
+      },
+
+      save() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              specialists: this.state.specialists,
+              appointments: this.state.appointments,
+              activeDate: this.state.activeDate,
+            })
+          );
+        } catch (err) {
+          console.warn('localStorage save failed:', err);
+        }
+      },
+
+      resetDemo(notify = true) {
+        const seed = createSeedData();
+        this.state.specialists = seed.specialists;
+        this.state.appointments = seed.appointments;
+        this.state.activeDate = seed.activeDate;
+        this.state.calendarMonth = { year: 2026, month: 11 };
+        this.save();
+        if (notify) {
+          Toast.show('info', 'Демо деректер қалпына келтірілді', 'Барлық мамандар мен жазбалар бастапқы күйге қайтарылды.');
+          renderApp();
+        }
+      },
+
+      setActiveDate(dateStr) {
+        if (!dateStr) return;
+        this.state.activeDate = dateStr;
+        const d = parseISODate(dateStr);
+        this.state.calendarMonth = { year: d.getFullYear(), month: d.getMonth() };
+        this.save();
+        renderHeader();
+        renderMain(false);
+      },
+
+      getSpecialist(id) {
+        return this.state.specialists.find((s) => s.id === id) || null;
+      },
+
+      getAppointment(id) {
+        return this.state.appointments.find((a) => a.id === id) || null;
+      },
+    };
+
+    /* -------------------------------------------------------------------------
+       5. ToastManager
+    ------------------------------------------------------------------------- */
+    const Toast = {
+      show(type, title, message, duration = 4200) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const styles = {
+          success: {
+            bg: 'bg-white border-emerald-200',
+            iconBg: 'bg-emerald-50 text-emerald-600',
+            bar: 'bg-emerald-500',
+            icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+          },
+          error: {
+            bg: 'bg-white border-rose-200',
+            iconBg: 'bg-rose-50 text-rose-600',
+            bar: 'bg-rose-500',
+            icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+          },
+          warning: {
+            bg: 'bg-white border-amber-200',
+            iconBg: 'bg-amber-50 text-amber-600',
+            bar: 'bg-amber-500',
+            icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+          },
+          info: {
+            bg: 'bg-white border-blue-200',
+            iconBg: 'bg-blue-50 text-electric',
+            bar: 'bg-electric',
+            icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`,
+          },
+        };
+
+        const s = styles[type] || styles.info;
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto relative overflow-hidden rounded-2xl border shadow-xl p-3.5 pr-9 ${s.bg} animate-modal-in`;
+        el.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl ${s.iconBg} flex items-center justify-center shrink-0 mt-0.5">${s.icon}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-graphite leading-snug">${escapeHTML(title)}</div>
+              <div class="text-xs text-secondary mt-0.5 leading-relaxed">${escapeHTML(message)}</div>
+            </div>
+          </div>
+          <button class="toast-close absolute top-3 right-3 text-muted hover:text-graphite p-1 rounded-lg transition-colors" aria-label="Жабу">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+          <div class="absolute bottom-0 left-0 right-0 h-[3px] bg-slate-100">
+            <div class="h-full ${s.bar} toast-progress" style="--duration:${duration}ms"></div>
+          </div>
+        `;
+
+        container.appendChild(el);
+        const remove = () => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(16px)';
+          el.style.transition = 'all 0.22s ease';
+          setTimeout(() => el.remove(), 220);
+        };
+        const timer = setTimeout(remove, duration);
+        el.querySelector('.toast-close').addEventListener('click', () => {
+          clearTimeout(timer);
+          remove();
+        });
+      },
+    };
+
+    /* -------------------------------------------------------------------------
+       Tooltip Helpers for Charts
+    ------------------------------------------------------------------------- */
+    const Tooltip = {
+      el: null,
+      show(e, html) {
+        if (!this.el) this.el = document.getElementById('chart-tooltip');
+        this.el.innerHTML = html;
+        this.el.classList.remove('hidden');
+        this.move(e);
+      },
+      move(e) {
+        if (!this.el || this.el.classList.contains('hidden')) return;
+        const pad = 12;
+        let x = e.clientX + pad;
+        let y = e.clientY + pad;
+        const rect = this.el.getBoundingClientRect();
+        if (x + rect.width > window.innerWidth - 8) x = e.clientX - rect.width - pad;
+        if (y + rect.height > window.innerHeight - 8) y = e.clientY - rect.height - pad;
+        this.el.style.left = `${x}px`;
+        this.el.style.top = `${y}px`;
+      },
+      hide() {
+        if (!this.el) this.el = document.getElementById('chart-tooltip');
+        this.el.classList.add('hidden');
+      },
+    };
+
+    /* -------------------------------------------------------------------------
+       6. Interactive SVG Charts
+    ------------------------------------------------------------------------- */
+    function buildWeeklyBarChartHTML(activeDate, appointments) {
+      const week = getWeekDates(activeDate);
+      const data = week.map((d) => {
+        const dayApts = appointments.filter((a) => a.date === d && a.status !== 'cancelled');
+        const completed = dayApts.filter((a) => a.status === 'completed').length;
+        const dateObj = parseISODate(d);
+        return {
+          date: d,
+          label: KK.weekdaysShort[dateObj.getDay()],
+          dayNum: dateObj.getDate(),
+          total: dayApts.length,
+          completed,
+          isActive: d === activeDate,
+        };
+      });
+      const maxVal = Math.max(4, ...data.map((x) => x.total));
+
+      return `
+        <div class="h-48 flex items-end justify-between gap-2 sm:gap-3 pt-4 px-1">
+          ${data.map((item) => {
+            const pct = Math.max(6, Math.round((item.total / maxVal) * 100));
+            const barColor = item.isActive ? 'bg-electric' : 'bg-deepblue/80 hover:bg-electric';
+            return `
+              <button
+                type="button"
+                data-pick-date="${item.date}"
+                data-tip-title="${escapeHTML(formatDateShortKK(item.date))}"
+                data-tip-total="${item.total}"
+                data-tip-comp="${item.completed}"
+                class="chart-bar-item flex-1 flex flex-col items-center gap-2 group h-full justify-end cursor-pointer"
+              >
+                <span class="font-mono text-[11px] font-semibold tabular-nums ${item.isActive ? 'text-electric' : 'text-muted group-hover:text-graphite'}">${item.total}</span>
+                <div class="w-full max-w-[38px] h-28 bg-milky rounded-xl flex items-end overflow-hidden p-0.5">
+                  <div class="w-full rounded-[9px] transition-all duration-500 ${barColor}" style="height: ${item.total === 0 ? 6 : pct}%"></div>
+                </div>
+                <div class="text-center leading-tight">
+                  <div class="text-[11px] font-medium ${item.isActive ? 'text-electric font-bold' : 'text-secondary'}">${item.label}</div>
+                  <div class="text-[10px] font-mono tabular-nums ${item.isActive ? 'text-deepblue font-semibold' : 'text-muted'}">${item.dayNum}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function buildStatusDonutHTML(appointmentsForDate) {
+      const counts = {
+        scheduled: 0,
+        in_progress: 0,
+        completed: 0,
+        cancelled: 0,
+      };
+      for (const a of appointmentsForDate) {
+        if (counts[a.status] !== undefined) counts[a.status]++;
+      }
+      const total = appointmentsForDate.length;
+      const r = 46;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const segments = Object.entries(counts)
+        .filter(([, val]) => val > 0)
+        .map(([key, val]) => {
+          const frac = total > 0 ? val / total : 0;
+          const dash = frac * circ;
+          const seg = `
+            <circle
+              cx="60" cy="60" r="${r}"
+              fill="none"
+              stroke="${KK.statuses[key].color}"
+              stroke-width="14"
+              stroke-dasharray="${dash} ${circ - dash}"
+              stroke-dashoffset="${-offset}"
+              class="transition-all duration-500 cursor-pointer hover:opacity-80"
+              data-donut-label="${escapeHTML(KK.statuses[key].label)}"
+              data-donut-count="${val}"
+              data-donut-pct="${Math.round(frac * 100)}"
+            />
+          `;
+          offset += dash;
+          return seg;
+        })
+        .join('');
+
+      return `
+        <div class="flex flex-col sm:flex-row items-center gap-6">
+          <div class="relative w-32 h-32 shrink-0">
+            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#EFEFEA" stroke-width="14" />
+              ${segments}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="font-display font-extrabold text-2xl text-deepblue tabular-nums leading-none">${total}</span>
+              <span class="text-[10px] font-mono text-muted uppercase mt-1">Жазба</span>
+            </div>
+          </div>
+          <div class="flex-1 w-full grid grid-cols-2 sm:grid-cols-1 gap-2.5">
+            ${Object.entries(KK.statuses).map(([key, meta]) => {
+              const val = counts[key];
+              const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+              return `
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}"></span>
+                    <span class="text-secondary truncate">${meta.label}</span>
+                  </div>
+                  <div class="font-mono tabular-nums font-semibold text-graphite shrink-0">${val} <span class="text-muted font-normal">(${pct}%)</span></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       Navigation & Header Renderers
+    ------------------------------------------------------------------------- */
+    function renderNav() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+      const active = Store.state.activeView;
+
+      desktopNav.innerHTML = NAV_ITEMS.map((item) => {
+        const isActive = active === item.id;
+        return `
+          <button
+            data-nav="${item.id}"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              isActive
+                ? 'bg-deepblue text-white shadow-sm'
+                : 'text-secondary hover:bg-milky hover:text-graphite'
+            }"
+          >
+            <span class="flex items-center gap-3">
+              <span class="${isActive ? 'text-white' : 'text-muted'}">${item.icon}</span>
+              <span>${item.label}</span>
+            </span>
+            <span class="font-mono text-[10px] ${isActive ? 'text-blue-200' : 'text-muted'}">${item.idx}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = NAV_ITEMS.map((item) => {
+        const isActive = active === item.id;
+        return `
+          <button
+            data-nav="${item.id}"
+            class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
+              isActive ? 'text-electric bg-blue-50/80' : 'text-secondary'
+            }"
+          >
+            ${item.icon}
+            <span class="truncate max-w-[74px]">${item.label.split(' ')[0]}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => navigate(btn.dataset.nav));
+      });
+    }
+
+    function renderHeader() {
+      const lbl = document.getElementById('header-date-label');
+      const input = document.getElementById('header-date-input');
+      if (lbl) lbl.textContent = formatDateLongKK(Store.state.activeDate);
+      if (input) input.value = Store.state.activeDate;
+    }
+
+    function navigate(viewId) {
+      if (Store.state.activeView === viewId) return;
+      Store.state.activeView = viewId;
+      renderNav();
+      renderMain(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSkeleton() {
+      return `
+        <div class="space-y-6">
+          <div class="flex justify-between items-end">
+            <div class="space-y-2">
+              <div class="skeleton h-3 w-28"></div>
+              <div class="skeleton h-9 w-64"></div>
+            </div>
+            <div class="skeleton h-10 w-36"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="skeleton h-32"></div>
+            <div class="skeleton h-32"></div>
+            <div class="skeleton h-32"></div>
+            <div class="skeleton h-32"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="skeleton h-80 lg:col-span-2"></div>
+            <div class="skeleton h-80"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMain(withSkeleton = false) {
+      const main = document.getElementById('app-main');
+      const doRender = () => {
+        switch (Store.state.activeView) {
+          case 'dashboard':
+            main.innerHTML = renderDashboardView();
+            bindDashboardEvents();
+            break;
+          case 'specialists':
+            main.innerHTML = renderSpecialistsView();
+            bindSpecialistsEvents();
+            break;
+          case 'appointments':
+            main.innerHTML = renderAppointmentsView();
+            bindAppointmentsEvents();
+            break;
+          case 'schedule':
+            main.innerHTML = renderScheduleView();
+            bindScheduleEvents();
+            break;
+        }
+      };
+
+      if (withSkeleton) {
+        main.innerHTML = renderSkeleton();
+        setTimeout(doRender, 180);
+      } else {
+        doRender();
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       7A. VIEW 1: БАСҚАРУ ПАНЕЛІ (Dashboard)
+    ------------------------------------------------------------------------- */
+    function renderMonthlyCalendarHTML() {
+      const { year, month } = Store.state.calendarMonth;
+      const firstDay = new Date(year, month, 1);
+      const startDow = firstDay.getDay(); // 0=Sun..6=Sat
+      const leadingEmpty = startDow === 0 ? 6 : startDow - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const cells = [];
+      for (let i = 0; i < leadingEmpty; i++) {
+        cells.push(`<div class="h-10"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const count = Store.state.appointments.filter((a) => a.date === iso && a.status !== 'cancelled').length;
+        const isSelected = iso === Store.state.activeDate;
+        const isDefaultToday = iso === DEFAULT_DATE;
+
+        cells.push(`
+          <button
+            type="button"
+            data-cal-date="${iso}"
+            class="h-10 rounded-xl flex flex-col items-center justify-center relative transition-all tabular-nums text-xs font-medium ${
+              isSelected
+                ? 'bg-deepblue text-white shadow-md font-bold'
+                : isDefaultToday
+                ? 'bg-blue-50 text-electric border border-blue-200 font-semibold hover:bg-blue-100'
+                : 'text-graphite hover:bg-milky'
+            }"
+          >
+            <span>${day}</span>
+            ${
+              count > 0
+                ? `<span class="flex gap-0.5 mt-0.5">
+                    ${Array.from({ length: Math.min(count, 3) })
+                      .map(() => `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-blue-300' : 'bg-electric'}"></span>`)
+                      .join('')}
+                  </span>`
+                : `<span class="h-1 mt-0.5"></span>`
+            }
+          </button>
+        `);
+      }
+
+      return `
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-display font-bold text-base text-deepblue">${KK.months[month]} ${year}</h3>
+            <div class="flex items-center gap-1">
+              <button id="cal-prev" class="p-1.5 rounded-lg hover:bg-milky text-secondary hover:text-graphite transition-colors" aria-label="Алдыңғы ай">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <button id="cal-today" class="px-2 py-1 text-[11px] font-medium rounded-lg hover:bg-milky text-electric">Бүгін</button>
+              <button id="cal-next" class="p-1.5 rounded-lg hover:bg-milky text-secondary hover:text-graphite transition-colors" aria-label="Келесі ай">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 mb-2 text-center">
+            ${['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс']
+              .map((d) => `<div class="text-[11px] font-mono text-muted uppercase">${d}</div>`)
+              .join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-1">
+            ${cells.join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboardView() {
+      const date = Store.state.activeDate;
+      const workingSpecialists = Store.state.specialists.filter((s) => OverlapEngine.isWorkingDay(s, date));
+      const allDayApts = Store.state.appointments.filter((a) => a.date === date);
+      const activeDayApts = allDayApts.filter((a) => a.status !== 'cancelled');
+      const completedCount = allDayApts.filter((a) => a.status === 'completed').length;
+      const freeSlotsCount = OverlapEngine.countFreeSlotsForDate(Store.state.specialists, Store.state.appointments, date);
+      const completionRate = activeDayApts.length > 0 ? Math.round((completedCount / activeDayApts.length) * 100) : 0;
+
+      const upcomingList = [...allDayApts].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
+      const q = (Store.state.globalSearch || '').trim().toLowerCase();
+      const filteredUpcoming = q
+        ? upcomingList.filter((a) => {
+            const sp = Store.getSpecialist(a.specialistId);
+            return (
+              a.clientName.toLowerCase().includes(q) ||
+              a.topic.toLowerCase().includes(q) ||
+              (sp && sp.name.toLowerCase().includes(q))
+            );
+          })
+        : upcomingList;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Hero Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-muted mb-1.5">01 · БАСҚАРУ ПАНЕЛІ</div>
+              <h1 class="font-display font-extrabold text-[clamp(28px,4vw,40px)] tracking-[-0.03em] text-deepblue leading-[1.08]">Қабылдау кестесі</h1>
+              <p class="text-sm text-secondary mt-1.5">
+                <span class="font-semibold text-graphite">${formatDateLongKK(date)}</span> — бүгін <span class="font-semibold text-electric tabular-nums">${workingSpecialists.length}</span> маман жұмыс істейді.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="dash-test-conflict" class="btn-secondary px-3.5 py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5 text-rose-700 border-rose-200 bg-rose-50/70 hover:bg-rose-100">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>Қайшылықты тексеру</span>
+              </button>
+              <button id="dash-view-schedule" class="btn-secondary px-3.5 py-2.5 text-xs sm:text-sm">Кестені көру</button>
+              <button id="dash-new-apt" class="btn-primary px-4 py-2.5 text-xs sm:text-sm">+ Жазба қосу</button>
+            </div>
+          </div>
+
+          <!-- 4 Expressive KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="card-swiss card-swiss-hover p-5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">01 · МАМАНДАР</span>
+                <span class="w-8 h-8 rounded-lg bg-milky flex items-center justify-center text-deepblue">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                </span>
+              </div>
+              <div class="font-display font-extrabold text-[44px] leading-none tracking-[-0.03em] text-deepblue tabular-nums mt-4">${Store.state.specialists.length}</div>
+              <div class="text-xs text-secondary mt-3">Таңдалған күні белсенді: <span class="font-semibold text-graphite tabular-nums">${workingSpecialists.length}</span></div>
+            </div>
+
+            <div class="card-swiss card-swiss-hover p-5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">02 · БҮГІНГІ ЖАЗБАЛАР</span>
+                <span class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-electric">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </span>
+              </div>
+              <div class="font-display font-extrabold text-[44px] leading-none tracking-[-0.03em] text-deepblue tabular-nums mt-4">${activeDayApts.length}</div>
+              <div class="text-xs text-secondary mt-3">Барлық жазба (бас тартумен): <span class="font-semibold text-graphite tabular-nums">${allDayApts.length}</span></div>
+            </div>
+
+            <div class="card-swiss card-swiss-hover p-5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">03 · БОС СЛОТТАР</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-700">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </span>
+              </div>
+              <div class="font-display font-extrabold text-[44px] leading-none tracking-[-0.03em] text-electric tabular-nums mt-4">${freeSlotsCount}</div>
+              <div class="text-xs text-secondary mt-3">30 минуттық бос уақыт аралығы</div>
+            </div>
+
+            <div class="card-swiss card-swiss-hover p-5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">04 · АЯҚТАЛҒАН</span>
+                <span class="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center text-teal-700">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                </span>
+              </div>
+              <div class="font-display font-extrabold text-[44px] leading-none tracking-[-0.03em] text-deepblue tabular-nums mt-4">${completedCount}</div>
+              <div class="mt-3">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-secondary">Орындалу деңгейі</span>
+                  <span class="font-mono font-semibold text-teal-700 tabular-nums">${completionRate}%</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-milky overflow-hidden">
+                  <div class="h-full rounded-full bg-teal-600 transition-all duration-500" style="width:${completionRate}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Grid: Calendar + Weekly Load + Donut -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Interactive Monthly Calendar -->
+            <div class="card-swiss p-5 lg:col-span-4">
+              ${renderMonthlyCalendarHTML()}
+            </div>
+
+            <!-- Weekly Load Chart -->
+            <div class="card-swiss p-5 lg:col-span-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-1">
+                <div>
+                  <div class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">АПТАЛЫҚ ЖҮКТЕМЕ</div>
+                  <h3 class="font-display font-bold text-base text-deepblue mt-0.5">Жазбалар динамикасы</h3>
+                </div>
+                <span class="text-[11px] px-2 py-1 rounded-lg bg-blue-50 text-electric font-medium">Дс–Жс</span>
+              </div>
+              ${buildWeeklyBarChartHTML(date, Store.state.appointments)}
+            </div>
+
+            <!-- Status Breakdown Donut -->
+            <div class="card-swiss p-5 lg:col-span-3 flex flex-col justify-between">
+              <div class="mb-4">
+                <div class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">МӘРТЕБЕЛЕР</div>
+                <h3 class="font-display font-bold text-base text-deepblue mt-0.5">Күн үлесі</h3>
+              </div>
+              ${buildStatusDonutHTML(allDayApts)}
+            </div>
+          </div>
+
+          <!-- Bottom Row: Upcoming Appointments + Specialist Daily Occupancy -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Upcoming Appointments List -->
+            <div class="card-swiss p-5 lg:col-span-8">
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                  <div class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">ТАҢДАЛҒАН КҮН</div>
+                  <h3 class="font-display font-bold text-lg text-deepblue mt-0.5">Жақын арадағы жазбалар</h3>
+                </div>
+                <button id="dash-all-apts" class="text-xs font-semibold text-electric hover:text-deepblue transition-colors inline-flex items-center gap-1">
+                  <span>Барлығын көру</span>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+
+              ${
+                filteredUpcoming.length === 0
+                  ? renderEmptyState('Бұл күнге жазба табылмады', 'Таңдалған күнге жаңа қабылдау қосыңыз немесе басқа күнді таңдаңыз.', '+ Жазба қосу', 'empty-add-apt')
+                  : `<div class="divide-y divide-slate-900/[0.06]">
+                      ${filteredUpcoming.slice(0, 7).map((apt) => {
+                        const sp = Store.getSpecialist(apt.specialistId);
+                        const st = KK.statuses[apt.status] || KK.statuses.scheduled;
+                        return `
+                          <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+                            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                              <div class="font-mono text-xs font-semibold text-deepblue bg-milky border border-slate-900/[0.06] rounded-lg px-2.5 py-1.5 tabular-nums shrink-0">
+                                ${apt.startTime}–${apt.endTime}
+                              </div>
+                              <div class="min-w-0">
+                                <div class="text-sm font-semibold text-graphite truncate">${escapeHTML(apt.clientName)}</div>
+                                <div class="text-xs text-secondary truncate mt-0.5">
+                                  ${escapeHTML(apt.topic)} · <span class="text-deepblue font-medium">${sp ? escapeHTML(sp.name) : '—'}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="flex items-center gap-2 sm:justify-end shrink-0">
+                              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
+                              ${
+                                apt.status !== 'completed' && apt.status !== 'cancelled'
+                                  ? `<button data-quick-complete="${apt.id}" class="p-1.5 rounded-lg text-teal-700 hover:bg-teal-50 transition-colors" title="Аяқтау">
+                                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </button>`
+                                  : ''
+                              }
+                              <button data-edit-apt="${apt.id}" class="p-1.5 rounded-lg text-secondary hover:bg-milky hover:text-graphite transition-colors" title="Уақытты өзгерту">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                              </button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>`
+              }
+            </div>
+
+            <!-- Specialist Daily Occupancy -->
+            <div class="card-swiss p-5 lg:col-span-4">
+              <div class="mb-4">
+                <div class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted">ЖҮКТЕМЕ</div>
+                <h3 class="font-display font-bold text-lg text-deepblue mt-0.5">Мамандар жүктемесі</h3>
+              </div>
+              <div class="space-y-4">
+                ${Store.state.specialists.map((sp) => {
+                  const isWorking = OverlapEngine.isWorkingDay(sp, date);
+                  const slots = OverlapEngine.generateSlots(sp, date, Store.state.appointments);
+                  const busy = slots.filter((s) => !s.free).length;
+                  const total = slots.length;
+                  const pct = total > 0 ? Math.round((busy / total) * 100) : 0;
+                  return `
+                    <div class="group cursor-pointer" data-open-sp-drawer="${sp.id}">
+                      <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <div class="w-7 h-7 rounded-lg text-white text-[10px] font-bold flex items-center justify-center shrink-0" style="background:${sp.accent}">${getInitials(sp.name)}</div>
+                          <div class="min-w-0">
+                            <div class="text-xs font-semibold text-graphite group-hover:text-electric transition-colors truncate">${escapeHTML(sp.name)}</div>
+                            <div class="text-[11px] text-muted truncate">${escapeHTML(sp.specialty)}</div>
+                          </div>
+                        </div>
+                        <span class="font-mono text-[11px] font-semibold tabular-nums ${isWorking ? 'text-deepblue' : 'text-muted'}">
+                          ${isWorking ? `${pct}%` : 'Демалыс'}
+                        </span>
+                      </div>
+                      <div class="h-1.5 rounded-full bg-milky overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-500" style="width:${isWorking ? pct : 0}%; background:${sp.accent}"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindDashboardEvents() {
+      document.getElementById('dash-new-apt')?.addEventListener('click', () => openBookingModal());
+      document.getElementById('dash-view-schedule')?.addEventListener('click', () => navigate('schedule'));
+      document.getElementById('dash-all-apts')?.addEventListener('click', () => navigate('appointments'));
+      document.getElementById('empty-add-apt')?.addEventListener('click', () => openBookingModal({ date: Store.state.activeDate }));
+      document.getElementById('dash-test-conflict')?.addEventListener('click', () => {
+        Store.setActiveDate(DEFAULT_DATE);
+        openBookingModal({
+          specialistId: 'sp-1',
+          date: DEFAULT_DATE,
+          startTime: '10:30',
+          endTime: '11:30',
+          clientName: 'Ермек Төлепбергенов',
+          topic: 'Қаржылық есепті тексеру (тест)',
+        });
+      });
+
+      // Calendar month switch
+      document.getElementById('cal-prev')?.addEventListener('click', () => {
+        let { year, month } = Store.state.calendarMonth;
+        month--;
+        if (month < 0) { month = 11; year--; }
+        Store.state.calendarMonth = { year, month };
+        renderMain(false);
+      });
+      document.getElementById('cal-next')?.addEventListener('click', () => {
+        let { year, month } = Store.state.calendarMonth;
+        month++;
+        if (month > 11) { month = 0; year++; }
+        Store.state.calendarMonth = { year, month };
+        renderMain(false);
+      });
+      document.getElementById('cal-today')?.addEventListener('click', () => Store.setActiveDate(DEFAULT_DATE));
+
+      document.querySelectorAll('[data-cal-date]').forEach((btn) => {
+        btn.addEventListener('click', () => Store.setActiveDate(btn.dataset.calDate));
+      });
+
+      // Bar chart click + hover tooltip
+      document.querySelectorAll('.chart-bar-item').forEach((btn) => {
+        btn.addEventListener('click', () => Store.setActiveDate(btn.dataset.pickDate));
+        btn.addEventListener('mouseenter', (e) => {
+          Tooltip.show(
+            e,
+            `<div class="font-semibold">${btn.dataset.tipTitle}</div>
+             <div class="text-blue-200 mt-0.5">Жазбалар: <span class="text-white font-mono">${btn.dataset.tipTotal}</span></div>
+             <div class="text-emerald-300">Аяқталған: <span class="text-white font-mono">${btn.dataset.tipComp}</span></div>`
+          );
+        });
+        btn.addEventListener('mousemove', (e) => Tooltip.move(e));
+        btn.addEventListener('mouseleave', () => Tooltip.hide());
+      });
+
+      // Donut tooltip
+      document.querySelectorAll('[data-donut-label]').forEach((circle) => {
+        circle.addEventListener('mouseenter', (e) => {
+          Tooltip.show(
+            e,
+            `<div class="font-semibold">${circle.dataset.donutLabel}</div>
+             <div class="font-mono mt-0.5">${circle.dataset.donutCount} жазба (${circle.dataset.donutPct}%)</div>`
+          );
+        });
+        circle.addEventListener('mousemove', (e) => Tooltip.move(e));
+        circle.addEventListener('mouseleave', () => Tooltip.hide());
+      });
+
+      // Quick actions
+      document.querySelectorAll('[data-quick-complete]').forEach((btn) => {
+        btn.addEventListener('click', () => updateAppointmentStatus(btn.dataset.quickComplete, 'completed'));
+      });
+      document.querySelectorAll('[data-edit-apt]').forEach((btn) => {
+        btn.addEventListener('click', () => openBookingModal({ editId: btn.dataset.editApt }));
+      });
+      document.querySelectorAll('[data-open-sp-drawer]').forEach((el) => {
+        el.addEventListener('click', () => openSpecialistDrawer(el.dataset.openSpDrawer));
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       7B. VIEW 2: МАМАНДАР (Specialists Management)
+    ------------------------------------------------------------------------- */
+    function renderSpecialistsView() {
+      const specialties = ['all', ...new Set(Store.state.specialists.map((s) => s.specialty))];
+      const q = (Store.state.spSearch || Store.state.globalSearch || '').trim().toLowerCase();
+      const filtered = Store.state.specialists.filter((s) => {
+        const matchSpec = Store.state.spSpecialtyFilter === 'all' || s.specialty === Store.state.spSpecialtyFilter;
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.specialty.toLowerCase().includes(q) || s.room.toLowerCase().includes(q);
+        return matchSpec && matchQ;
+      });
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-muted mb-1.5">02 · МАМАНДАР</div>
+              <h1 class="font-display font-extrabold text-[clamp(28px,4vw,38px)] tracking-[-0.03em] text-deepblue leading-none">Мамандар базасы</h1>
+              <p class="text-sm text-secondary mt-2">Жұмыс күндерін, сағаттарын және жеке кестелерін басқарыңыз.</p>
+            </div>
+            <button id="sp-add-btn" class="btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-1.5 self-start md:self-auto">
+              <span>+ Маман қосу</span>
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="card-swiss p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <input
+              id="sp-search-input"
+              type="text"
+              value="${escapeHTML(Store.state.spSearch)}"
+              placeholder="Аты-жөні, мамандығы немесе кабинет..."
+              class="flex-1 px-3.5 py-2 text-sm rounded-xl bg-milky border border-slate-900/[0.08] focus:bg-white"
+            />
+            <select id="sp-specialty-select" class="px-3.5 py-2 text-sm rounded-xl bg-milky border border-slate-900/[0.08] text-graphite">
+              ${specialties.map((spec) => `<option value="${escapeHTML(spec)}" ${Store.state.spSpecialtyFilter === spec ? 'selected' : ''}>${spec === 'all' ? 'Барлық мамандықтар' : escapeHTML(spec)}</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Cards Grid -->
+          ${
+            filtered.length === 0
+              ? `<div class="card-swiss p-8">${renderEmptyState('Маман табылмады', 'Іздеу сөзін өзгертіңіз немесе жаңа маман қосыңыз.', '+ Маман қосу', 'sp-empty-add')}</div>`
+              : `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  ${filtered.map((sp) => {
+                    const isWorking = OverlapEngine.isWorkingDay(sp, Store.state.activeDate);
+                    const slots = OverlapEngine.generateSlots(sp, Store.state.activeDate, Store.state.appointments);
+                    const busy = slots.filter((s) => !s.free).length;
+                    const free = slots.length - busy;
+                    const pct = slots.length > 0 ? Math.round((busy / slots.length) * 100) : 0;
+
+                    return `
+                      <div class="card-swiss card-swiss-hover p-5 flex flex-col justify-between gap-5">
+                        <div>
+                          <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                              <div class="w-12 h-12 rounded-2xl text-white font-display font-bold text-base flex items-center justify-center shrink-0 shadow-sm" style="background:${sp.accent}">
+                                ${getInitials(sp.name)}
+                              </div>
+                              <div class="min-w-0">
+                                <h3 class="font-display font-bold text-base text-deepblue truncate">${escapeHTML(sp.name)}</h3>
+                                <p class="text-xs text-secondary truncate mt-0.5">${escapeHTML(sp.specialty)}</p>
+                              </div>
+                            </div>
+                            <span class="font-mono text-[11px] font-semibold px-2 py-1 rounded-lg bg-milky text-graphite shrink-0">${escapeHTML(sp.room)}</span>
+                          </div>
+
+                          <!-- Working Days -->
+                          <div class="mt-5">
+                            <div class="text-[11px] font-mono uppercase text-muted mb-2">Жұмыс күндері</div>
+                            <div class="flex flex-wrap gap-1.5">
+                              ${KK.monFirstDays.map((d) => {
+                                const on = sp.workingDays.includes(d);
+                                return `<span class="w-8 h-7 rounded-lg text-[11px] font-semibold flex items-center justify-center ${
+                                  on ? 'bg-deepblue text-white' : 'bg-milky text-muted'
+                                }">${KK.weekdaysShort[d]}</span>`;
+                              }).join('')}
+                            </div>
+                          </div>
+
+                          <!-- Work Hours & Load -->
+                          <div class="mt-4 pt-4 border-t border-slate-900/[0.06]">
+                            <div class="flex items-center justify-between text-xs mb-2">
+                              <span class="text-secondary">Жұмыс уақыты</span>
+                              <span class="font-mono font-semibold text-graphite tabular-nums">${sp.workStart}–${sp.workEnd}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] mb-1.5">
+                              <span class="text-muted">${isWorking ? `Бос: ${free} слот · Бос емес: ${busy}` : 'Таңдалған күні демалыс'}</span>
+                              <span class="font-mono font-semibold text-deepblue tabular-nums">${isWorking ? `${pct}%` : '—'}</span>
+                            </div>
+                            <div class="h-1.5 rounded-full bg-milky overflow-hidden">
+                              <div class="h-full rounded-full transition-all duration-500" style="width:${isWorking ? pct : 0}%; background:${sp.accent}"></div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center gap-2 pt-1">
+                          <button data-sp-schedule="${sp.id}" class="btn-secondary flex-1 py-2 text-xs font-semibold">Жеке кесте</button>
+                          <button data-sp-edit="${sp.id}" class="btn-secondary px-3 py-2 text-xs" title="Өңдеу">Өңдеу</button>
+                          <button data-sp-delete="${sp.id}" class="p-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 transition-colors" title="Жою">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>`
+          }
+        </div>
+      `;
+    }
+
+    function bindSpecialistsEvents() {
+      document.getElementById('sp-add-btn')?.addEventListener('click', () => openSpecialistModal());
+      document.getElementById('sp-empty-add')?.addEventListener('click', () => openSpecialistModal());
+      document.getElementById('sp-search-input')?.addEventListener('input', (e) => {
+        Store.state.spSearch = e.target.value;
+        renderMain(false);
+        const inp = document.getElementById('sp-search-input');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      document.getElementById('sp-specialty-select')?.addEventListener('change', (e) => {
+        Store.state.spSpecialtyFilter = e.target.value;
+        renderMain(false);
+      });
+      document.querySelectorAll('[data-sp-schedule]').forEach((btn) => {
+        btn.addEventListener('click', () => openSpecialistDrawer(btn.dataset.spSchedule));
+      });
+      document.querySelectorAll('[data-sp-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => openSpecialistModal(btn.dataset.spEdit));
+      });
+      document.querySelectorAll('[data-sp-delete]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sp = Store.getSpecialist(btn.dataset.spDelete);
+          if (!sp) return;
+          const cnt = Store.state.appointments.filter((a) => a.specialistId === sp.id).length;
+          openConfirmModal({
+            title: 'Маманды жою',
+            message: `«${sp.name}» маманын жүйеден жойғыңыз келе ме? Осы маманға тиесілі ${cnt} жазба бірге өшіріледі.`,
+            confirmText: 'Иә, жою',
+            danger: true,
+            onConfirm: () => {
+              Store.state.specialists = Store.state.specialists.filter((x) => x.id !== sp.id);
+              Store.state.appointments = Store.state.appointments.filter((a) => a.specialistId !== sp.id);
+              Store.save();
+              Toast.show('success', 'Маман жойылды', `«${sp.name}» деректері сәтті өшірілді.`);
+              renderMain(false);
+            },
+          });
+        });
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       7C. VIEW 3: ЖАЗБАЛАР (Appointments List & Filters)
+    ------------------------------------------------------------------------- */
+    function renderAppointmentsView() {
+      const weekDates = getWeekDates(Store.state.activeDate);
+      const q = (Store.state.aptSearch || Store.state.globalSearch || '').trim().toLowerCase();
+
+      const filtered = Store.state.appointments
+        .filter((apt) => {
+          if (Store.state.aptStatusFilter !== 'all' && apt.status !== Store.state.aptStatusFilter) return false;
+          if (Store.state.aptSpecialistFilter !== 'all' && apt.specialistId !== Store.state.aptSpecialistFilter) return false;
+          if (Store.state.aptDateFilter === 'selected' && apt.date !== Store.state.activeDate) return false;
+          if (Store.state.aptDateFilter === 'week' && !weekDates.includes(apt.date)) return false;
+          if (q) {
+            const sp = Store.getSpecialist(apt.specialistId);
+            const match =
+              apt.clientName.toLowerCase().includes(q) ||
+              apt.topic.toLowerCase().includes(q) ||
+              (sp && sp.name.toLowerCase().includes(q));
+            if (!match) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date) || toMinutes(a.startTime) - toMinutes(b.startTime));
+
+      const statusTabs = [
+        { id: 'all', label: 'Барлығы' },
+        { id: 'scheduled', label: 'Жоспарланған' },
+        { id: 'in_progress', label: 'Қабылдауда' },
+        { id: 'completed', label: 'Аяқталған' },
+        { id: 'cancelled', label: 'Бас тартылған' },
+      ];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-muted mb-1.5">03 · ЖАЗБАЛАР</div>
+              <h1 class="font-display font-extrabold text-[clamp(28px,4vw,38px)] tracking-[-0.03em] text-deepblue leading-none">Қабылдау жазбалары</h1>
+              <p class="text-sm text-secondary mt-2">Жазбаларды сүзгіден өткізіңіз, уақытын өзгертіңіз немесе мәртебесін жаңартыңыз.</p>
+            </div>
+            <button id="apt-add-btn" class="btn-primary px-4 py-2.5 text-sm self-start md:self-auto">+ Жаңа жазба</button>
+          </div>
+
+          <!-- Filters -->
+          <div class="card-swiss p-4 space-y-3">
+            <div class="flex flex-col lg:flex-row gap-3">
+              <input
+                id="apt-search-input"
+                type="text"
+                value="${escapeHTML(Store.state.aptSearch)}"
+                placeholder="Келуші, тақырып немесе маман бойынша іздеу..."
+                class="flex-1 px-3.5 py-2 text-sm rounded-xl bg-milky border border-slate-900/[0.08] focus:bg-white"
+              />
+              <select id="apt-sp-filter" class="px-3.5 py-2 text-sm rounded-xl bg-milky border border-slate-900/[0.08] text-graphite">
+                <option value="all">Барлық мамандар</option>
+                ${Store.state.specialists.map((s) => `<option value="${s.id}" ${Store.state.aptSpecialistFilter === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+              <select id="apt-date-filter" class="px-3.5 py-2 text-sm rounded-xl bg-milky border border-slate-900/[0.08] text-graphite">
+                <option value="all" ${Store.state.aptDateFilter === 'all' ? 'selected' : ''}>Барлық күндер</option>
+                <option value="selected" ${Store.state.aptDateFilter === 'selected' ? 'selected' : ''}>Таңдалған күн (${formatDateShortKK(Store.state.activeDate)})</option>
+                <option value="week" ${Store.state.aptDateFilter === 'week' ? 'selected' : ''}>Осы апта</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${statusTabs.map((tab) => {
+                const active = Store.state.aptStatusFilter === tab.id;
+                return `<button data-apt-status="${tab.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  active ? 'bg-deepblue text-white' : 'bg-milky text-secondary hover:text-graphite'
+                }">${tab.label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Editorial Swiss Table (Responsive) -->
+          <div class="card-swiss overflow-hidden">
+            ${
+              filtered.length === 0
+                ? `<div class="p-8">${renderEmptyState('Жазбалар табылмады', 'Сүзгі шарттарын өзгертіп көріңіз немесе жаңа жазба жасаңыз.', '+ Жаңа жазба', 'apt-empty-add')}</div>`
+                : `<div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                      <thead>
+                        <tr class="border-b border-slate-900/[0.08] bg-milky/60 text-[11px] font-mono uppercase tracking-[0.08em] text-muted">
+                          <th class="py-3.5 px-5">Уақыт</th>
+                          <th class="py-3.5 px-4">Күні</th>
+                          <th class="py-3.5 px-4">Келуші және тақырып</th>
+                          <th class="py-3.5 px-4">Маман</th>
+                          <th class="py-3.5 px-4">Ұзақтығы</th>
+                          <th class="py-3.5 px-4">Мәртебе</th>
+                          <th class="py-3.5 px-5 text-right">Әрекеттер</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-900/[0.06] text-sm">
+                        ${filtered.map((apt) => {
+                          const sp = Store.getSpecialist(apt.specialistId);
+                          const st = KK.statuses[apt.status] || KK.statuses.scheduled;
+                          const dur = toMinutes(apt.endTime) - toMinutes(apt.startTime);
+                          return `
+                            <tr class="hover:bg-milky/50 transition-colors">
+                              <td class="py-4 px-5 font-mono text-xs font-semibold text-deepblue tabular-nums whitespace-nowrap">${apt.startTime}–${apt.endTime}</td>
+                              <td class="py-4 px-4 text-xs text-secondary tabular-nums whitespace-nowrap">${formatDateShortKK(apt.date)}</td>
+                              <td class="py-4 px-4">
+                                <div class="font-semibold text-graphite">${escapeHTML(apt.clientName)}</div>
+                                <div class="text-xs text-secondary mt-0.5">${escapeHTML(apt.topic)}</div>
+                              </td>
+                              <td class="py-4 px-4">
+                                <div class="flex items-center gap-2">
+                                  <span class="w-6 h-6 rounded-md text-white text-[10px] font-bold flex items-center justify-center shrink-0" style="background:${sp ? sp.accent : '#64748B'}">${sp ? getInitials(sp.name) : '?'}</span>
+                                  <span class="text-xs font-medium text-graphite whitespace-nowrap">${sp ? escapeHTML(sp.name) : '—'}</span>
+                                </div>
+                              </td>
+                              <td class="py-4 px-4 font-mono text-xs text-secondary tabular-nums whitespace-nowrap">${dur} мин</td>
+                              <td class="py-4 px-4 whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
+                              </td>
+                              <td class="py-4 px-5 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                  ${
+                                    apt.status !== 'completed' && apt.status !== 'cancelled'
+                                      ? `<button data-apt-complete="${apt.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors">Аяқтау</button>`
+                                      : ''
+                                  }
+                                  <button data-apt-edit="${apt.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-milky text-graphite hover:bg-slate-200/70 transition-colors">Өзгерту</button>
+                                  ${
+                                    apt.status !== 'cancelled'
+                                      ? `<button data-apt-cancel="${apt.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors">Бас тарту</button>`
+                                      : ''
+                                  }
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                  <!-- Mobile Card Stack -->
+                  <div class="md:hidden divide-y divide-slate-900/[0.06]">
+                    ${filtered.map((apt) => {
+                      const sp = Store.getSpecialist(apt.specialistId);
+                      const st = KK.statuses[apt.status] || KK.statuses.scheduled;
+                      return `
+                        <div class="p-4 space-y-3">
+                          <div class="flex items-start justify-between gap-2">
+                            <div>
+                              <div class="font-mono text-xs font-semibold text-electric tabular-nums">${apt.startTime}–${apt.endTime} · ${formatDateShortKK(apt.date)}</div>
+                              <div class="font-semibold text-graphite mt-1">${escapeHTML(apt.clientName)}</div>
+                              <div class="text-xs text-secondary">${escapeHTML(apt.topic)}</div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${st.cls}">${st.label}</span>
+                          </div>
+                          <div class="text-xs text-deepblue font-medium">${sp ? escapeHTML(sp.name) : '—'}</div>
+                          <div class="flex flex-wrap gap-2">
+                            ${apt.status !== 'completed' && apt.status !== 'cancelled' ? `<button data-apt-complete="${apt.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-50 text-teal-700">Аяқтау</button>` : ''}
+                            <button data-apt-edit="${apt.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-milky text-graphite">Өзгерту</button>
+                            ${apt.status !== 'cancelled' ? `<button data-apt-cancel="${apt.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700">Бас тарту</button>` : ''}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function bindAppointmentsEvents() {
+      document.getElementById('apt-add-btn')?.addEventListener('click', () => openBookingModal({ date: Store.state.activeDate }));
+      document.getElementById('apt-empty-add')?.addEventListener('click', () => openBookingModal({ date: Store.state.activeDate }));
+      document.getElementById('apt-search-input')?.addEventListener('input', (e) => {
+        Store.state.aptSearch = e.target.value;
+        renderMain(false);
+        const inp = document.getElementById('apt-search-input');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      document.getElementById('apt-sp-filter')?.addEventListener('change', (e) => {
+        Store.state.aptSpecialistFilter = e.target.value;
+        renderMain(false);
+      });
+      document.getElementById('apt-date-filter')?.addEventListener('change', (e) => {
+        Store.state.aptDateFilter = e.target.value;
+        renderMain(false);
+      });
+      document.querySelectorAll('[data-apt-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Store.state.aptStatusFilter = btn.dataset.aptStatus;
+          renderMain(false);
+        });
+      });
+      document.querySelectorAll('[data-apt-complete]').forEach((btn) => {
+        btn.addEventListener('click', () => updateAppointmentStatus(btn.dataset.aptComplete, 'completed'));
+      });
+      document.querySelectorAll('[data-apt-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => openBookingModal({ editId: btn.dataset.aptEdit }));
+      });
+      document.querySelectorAll('[data-apt-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => cancelAppointment(btn.dataset.aptCancel));
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       7D. VIEW 4: КЕСТЕ (Schedule View: Timeline Grid & Slot Matrix)
+    ------------------------------------------------------------------------- */
+    function renderScheduleView() {
+      const date = Store.state.activeDate;
+      const weekDates = getWeekDates(date);
+      const specialists = Store.state.specialists.filter(
+        (s) => Store.state.schedSpecialistFilter === 'all' || s.id === Store.state.schedSpecialistFilter
+      );
+      const startHour = 8;
+      const endHour = 19;
+      const pxPerHour = 64;
+      const totalHeight = (endHour - startHour) * pxPerHour;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-muted mb-1.5">04 · КЕСТЕ</div>
+              <h1 class="font-display font-extrabold text-[clamp(28px,4vw,38px)] tracking-[-0.03em] text-deepblue leading-none">Қабылдау кестесі</h1>
+              <p class="text-sm text-secondary mt-2">Бос ұяшықты басып жаңа жазба жасаңыз немесе бар жазбаны өңдеңіз.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex p-1 rounded-xl bg-white border border-slate-900/[0.08]">
+                <button data-sched-mode="timeline" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${Store.state.schedMode === 'timeline' ? 'bg-deepblue text-white' : 'text-secondary hover:text-graphite'}">Тәуліктік тор</button>
+                <button data-sched-mode="matrix" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${Store.state.schedMode === 'matrix' ? 'bg-deepblue text-white' : 'text-secondary hover:text-graphite'}">Уақыт слоттары</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date Switcher & 7-Day Strip -->
+          <div class="card-swiss p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button id="sched-prev-day" class="btn-secondary p-2" aria-label="Алдыңғы күн">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <input id="sched-date-input" type="date" value="${date}" class="px-3 py-2 text-xs font-mono tabular-nums rounded-xl bg-milky border border-slate-900/[0.08]" />
+                <button id="sched-today-btn" class="btn-secondary px-3 py-2 text-xs font-semibold text-electric">Бүгін</button>
+                <button id="sched-next-day" class="btn-secondary p-2" aria-label="Келесі күн">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+
+              <!-- Status Legend -->
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+                ${Object.entries(KK.statuses).map(([, meta]) => `
+                  <span class="inline-flex items-center gap-1.5 text-secondary">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${meta.color}"></span>
+                    ${meta.label}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 7-day strip -->
+            <div class="grid grid-cols-7 gap-2">
+              ${weekDates.map((d) => {
+                const dObj = parseISODate(d);
+                const active = d === date;
+                const count = Store.state.appointments.filter((a) => a.date === d && a.status !== 'cancelled').length;
+                return `
+                  <button data-sched-day="${d}" class="p-2.5 rounded-xl border text-center transition-all ${
+                    active ? 'bg-deepblue border-deepblue text-white shadow-sm' : 'bg-milky border-transparent hover:border-slate-900/[0.12] text-graphite'
+                  }">
+                    <div class="text-[10px] font-mono uppercase ${active ? 'text-blue-200' : 'text-muted'}">${KK.weekdaysShort[dObj.getDay()]}</div>
+                    <div class="font-display font-bold text-base tabular-nums mt-0.5">${dObj.getDate()}</div>
+                    <div class="text-[10px] font-mono mt-0.5 ${active ? 'text-blue-200' : 'text-electric'}">${count} жазба</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Specialist Filter Pills + Slot Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-900/[0.06]">
+              <div class="flex flex-wrap gap-1.5">
+                <button data-sched-sp="all" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${Store.state.schedSpecialistFilter === 'all' ? 'bg-electric text-white' : 'bg-milky text-secondary hover:text-graphite'}">Барлық мамандар</button>
+                ${Store.state.specialists.map((sp) => `
+                  <button data-sched-sp="${sp.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    Store.state.schedSpecialistFilter === sp.id ? 'bg-deepblue text-white' : 'bg-milky text-secondary hover:text-graphite'
+                  }">${escapeHTML(sp.name.split(' ')[0])}</button>
+                `).join('')}
+              </div>
+              ${
+                Store.state.schedMode === 'matrix'
+                  ? `<div class="inline-flex gap-1 bg-milky p-1 rounded-lg">
+                      <button data-slot-filter="all" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${Store.state.schedSlotFilter === 'all' ? 'bg-white shadow-sm text-deepblue' : 'text-secondary'}">Барлығы</button>
+                      <button data-slot-filter="free" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${Store.state.schedSlotFilter === 'free' ? 'bg-white shadow-sm text-emerald-700' : 'text-secondary'}">Бос уақыт</button>
+                      <button data-slot-filter="busy" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${Store.state.schedSlotFilter === 'busy' ? 'bg-white shadow-sm text-rose-700' : 'text-secondary'}">Бос емес</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <!-- View Content -->
+          ${
+            Store.state.schedMode === 'timeline'
+              ? renderTimelineGrid(specialists, date, startHour, endHour, pxPerHour, totalHeight)
+              : renderSlotMatrix(specialists, date)
+          }
+        </div>
+      `;
+    }
+
+    function renderTimelineGrid(specialists, date, startHour, endHour, pxPerHour, totalHeight) {
+      const hours = [];
+      for (let h = startHour; h < endHour; h++) hours.push(h);
+
+      return `
+        <div class="card-swiss overflow-x-auto">
+          <div class="min-w-[780px]">
+            <!-- Column headers -->
+            <div class="flex border-b border-slate-900/[0.08] bg-milky/50 sticky top-0 z-10">
+              <div class="w-20 shrink-0 py-3 px-3 font-mono text-[11px] text-muted text-center">Уақыт</div>
+              <div class="flex-1 grid" style="grid-template-columns: repeat(${specialists.length}, minmax(0, 1fr));">
+                ${specialists.map((sp) => {
+                  const isWorking = OverlapEngine.isWorkingDay(sp, date);
+                  return `
+                    <div class="py-3 px-3 border-l border-slate-900/[0.06]">
+                      <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg text-white text-[10px] font-bold flex items-center justify-center shrink-0" style="background:${sp.accent}">${getInitials(sp.name)}</span>
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-deepblue truncate">${escapeHTML(sp.name)}</div>
+                          <div class="text-[10px] font-mono text-muted">${isWorking ? `${sp.workStart}–${sp.workEnd}` : 'Демалыс күні'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Grid body -->
+            <div class="flex relative" style="height:${totalHeight}px">
+              <!-- Time labels -->
+              <div class="w-20 shrink-0 relative">
+                ${hours.map((h) => `
+                  <div class="absolute inset-x-0 flex justify-center -translate-y-2 font-mono text-[11px] text-muted tabular-nums" style="top:${(h - startHour) * pxPerHour}px">
+                    ${String(h).padStart(2, '0')}:00
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Specialist Columns -->
+              <div class="flex-1 grid relative" style="grid-template-columns: repeat(${specialists.length}, minmax(0, 1fr));">
+                ${specialists.map((sp) => {
+                  const isWorking = OverlapEngine.isWorkingDay(sp, date);
+                  const spApts = Store.state.appointments.filter((a) => a.specialistId === sp.id && a.date === date);
+                  const wStartMin = toMinutes(sp.workStart);
+                  const wEndMin = toMinutes(sp.workEnd);
+                  const gridStartMin = startHour * 60;
+                  const gridEndMin = endHour * 60;
+
+                  const preHeight = Math.max(0, ((wStartMin - gridStartMin) / 60) * pxPerHour);
+                  const postTop = Math.max(0, ((wEndMin - gridStartMin) / 60) * pxPerHour);
+                  const postHeight = Math.max(0, ((gridEndMin - wEndMin) / 60) * pxPerHour);
+
+                  return `
+                    <div class="relative border-l border-slate-900/[0.06] ${!isWorking ? 'hatch-muted' : 'bg-white'}">
+                      <!-- Clickable hourly free slots -->
+                      ${hours.map((h) => `
+                        <button
+                          type="button"
+                          data-free-slot-sp="${sp.id}"
+                          data-free-slot-time="${String(h).padStart(2, '0')}:00"
+                          class="absolute inset-x-0 border-t border-slate-900/[0.05] hover:bg-blue-50/40 transition-colors text-left group"
+                          style="top:${(h - startHour) * pxPerHour}px; height:${pxPerHour}px"
+                          title="Бос уақытты таңдап жазба жасау"
+                        >
+                          <span class="opacity-0 group-hover:opacity-100 text-[10px] font-mono text-electric px-2 pt-1 block transition-opacity">+ ${String(h).padStart(2, '0')}:00</span>
+                        </button>
+                      `).join('')}
+
+                      <!-- Non-working overlays -->
+                      ${isWorking && preHeight > 0 ? `<div class="absolute inset-x-0 top-0 hatch-muted pointer-events-none opacity-80" style="height:${preHeight}px"></div>` : ''}
+                      ${isWorking && postHeight > 0 ? `<div class="absolute inset-x-0 hatch-muted pointer-events-none opacity-80" style="top:${postTop}px; height:${postHeight}px"></div>` : ''}
+
+                      <!-- Appointments blocks -->
+                      ${spApts.map((apt) => {
+                        const top = ((toMinutes(apt.startTime) - gridStartMin) / 60) * pxPerHour;
+                        const height = Math.max(26, ((toMinutes(apt.endTime) - toMinutes(apt.startTime)) / 60) * pxPerHour);
+                        const st = KK.statuses[apt.status] || KK.statuses.scheduled;
+                        return `
+                          <button
+                            type="button"
+                            data-open-apt-detail="${apt.id}"
+                            class="absolute left-1.5 right-1.5 rounded-xl p-2 text-left overflow-hidden shadow-sm transition-transform hover:scale-[1.015] z-10 ${st.cls} ${apt.status === 'cancelled' ? 'opacity-65' : ''}"
+                            style="top:${top}px; height:${height}px"
+                          >
+                            <div class="font-mono text-[10px] font-semibold tabular-nums leading-none">${apt.startTime}–${apt.endTime}</div>
+                            <div class="text-xs font-bold truncate mt-1 leading-tight">${escapeHTML(apt.clientName)}</div>
+                            ${height > 44 ? `<div class="text-[11px] opacity-80 truncate mt-0.5">${escapeHTML(apt.topic)}</div>` : ''}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSlotMatrix(specialists, date) {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${specialists.map((sp) => {
+            const isWorking = OverlapEngine.isWorkingDay(sp, date);
+            const allSlots = OverlapEngine.generateSlots(sp, date, Store.state.appointments);
+            const slots = allSlots.filter((s) => {
+              if (Store.state.schedSlotFilter === 'free') return s.free;
+              if (Store.state.schedSlotFilter === 'busy') return !s.free;
+              return true;
+            });
+
+            return `
+              <div class="card-swiss p-5">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl text-white font-bold text-xs flex items-center justify-center" style="background:${sp.accent}">${getInitials(sp.name)}</div>
+                    <div>
+                      <div class="font-display font-bold text-sm text-deepblue">${escapeHTML(sp.name)}</div>
+                      <div class="text-xs text-secondary">${escapeHTML(sp.specialty)} · ${sp.workStart}–${sp.workEnd}</div>
+                    </div>
+                  </div>
+                  <span class="font-mono text-[11px] px-2 py-1 rounded-lg bg-milky text-graphite">${sp.room}</span>
+                </div>
+                ${
+                  !isWorking
+                    ? `<div class="py-8 text-center text-xs text-muted bg-milky rounded-xl">Бұл күні маман демалыста</div>`
+                    : slots.length === 0
+                    ? `<div class="py-8 text-center text-xs text-muted bg-milky rounded-xl">Таңдалған сүзгі бойынша слот жоқ</div>`
+                    : `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        ${slots.map((s) => {
+                          if (s.free) {
+                            return `
+                              <button
+                                data-free-slot-sp="${sp.id}"
+                                data-free-slot-time="${s.startTime}"
+                                class="py-2 px-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-800 text-xs font-mono font-semibold tabular-nums transition-colors"
+                              >
+                                ${s.startTime}
+                              </button>
+                            `;
+                          }
+                          return `
+                            <button
+                              data-open-apt-detail="${s.conflict.id}"
+                              class="py-2 px-2 rounded-xl border border-blue-200 bg-blue-50 text-electric text-xs font-mono font-semibold tabular-nums truncate"
+                              title="${escapeHTML(s.conflict.clientName)} — ${escapeHTML(s.conflict.topic)}"
+                            >
+                              ${s.startTime}
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function bindScheduleEvents() {
+      document.querySelectorAll('[data-sched-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Store.state.schedMode = btn.dataset.schedMode;
+          renderMain(false);
+        });
+      });
+      document.getElementById('sched-prev-day')?.addEventListener('click', () => Store.setActiveDate(addDays(Store.state.activeDate, -1)));
+      document.getElementById('sched-next-day')?.addEventListener('click', () => Store.setActiveDate(addDays(Store.state.activeDate, 1)));
+      document.getElementById('sched-today-btn')?.addEventListener('click', () => Store.setActiveDate(DEFAULT_DATE));
+      document.getElementById('sched-date-input')?.addEventListener('change', (e) => {
+        if (e.target.value) Store.setActiveDate(e.target.value);
+      });
+      document.querySelectorAll('[data-sched-day]').forEach((btn) => {
+        btn.addEventListener('click', () => Store.setActiveDate(btn.dataset.schedDay));
+      });
+      document.querySelectorAll('[data-sched-sp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Store.state.schedSpecialistFilter = btn.dataset.schedSp;
+          renderMain(false);
+        });
+      });
+      document.querySelectorAll('[data-slot-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Store.state.schedSlotFilter = btn.dataset.slotFilter;
+          renderMain(false);
+        });
+      });
+      document.querySelectorAll('[data-free-slot-sp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const spId = btn.dataset.freeSlotSp;
+          const st = btn.dataset.freeSlotTime;
+          const et = fromMinutes(toMinutes(st) + 60);
+          openBookingModal({
+            specialistId: spId,
+            date: Store.state.activeDate,
+            startTime: st,
+            endTime: et,
+          });
+        });
+      });
+      document.querySelectorAll('[data-open-apt-detail]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openAppointmentDetailDrawer(btn.dataset.openAptDetail);
+        });
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       Empty State Component
+    ------------------------------------------------------------------------- */
+    function renderEmptyState(title, desc, ctaText, ctaId) {
+      return `
+        <div class="py-10 px-4 text-center flex flex-col items-center">
+          <div class="w-16 h-16 rounded-2xl bg-milky border border-slate-900/[0.06] flex items-center justify-center mb-4">
+            <svg class="w-8 h-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+          </div>
+          <h4 class="font-display font-bold text-base text-deepblue">${escapeHTML(title)}</h4>
+          <p class="text-xs text-secondary max-w-xs mt-1.5 leading-relaxed">${escapeHTML(desc)}</p>
+          ${ctaText ? `<button id="${ctaId}" class="btn-primary px-4 py-2 text-xs mt-5">${escapeHTML(ctaText)}</button>` : ''}
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       8. Appointment Actions
+    ------------------------------------------------------------------------- */
+    function updateAppointmentStatus(id, status) {
+      const apt = Store.getAppointment(id);
+      if (!apt) return;
+      apt.status = status;
+      Store.save();
+      Toast.show('success', 'Мәртебе жаңартылды', `«${apt.clientName}» жазбасы — ${KK.statuses[status].label}.`);
+      renderMain(false);
+    }
+
+    function cancelAppointment(id) {
+      const apt = Store.getAppointment(id);
+      if (!apt) return;
+      openConfirmModal({
+        title: 'Жазбадан бас тарту',
+        message: `«${apt.clientName}» (${apt.startTime}–${apt.endTime}) жазбасын тоқтатқыңыз келе ме? Уақыт слоты автоматты түрде босайды.`,
+        confirmText: 'Бас тарту',
+        danger: true,
+        onConfirm: () => {
+          apt.status = 'cancelled';
+          Store.save();
+          Toast.show('warning', 'Жазбадан бас тартылды', `${apt.startTime}–${apt.endTime} уақыт аралығы босатылды.`);
+          closeDrawer();
+          renderMain(false);
+        },
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       9. Modals & Drawers
+    ------------------------------------------------------------------------- */
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function closeDrawer() {
+      const root = document.getElementById('drawer-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function openConfirmModal({ title, message, confirmText, danger, onConfirm }) {
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 glass-backdrop flex items-center justify-center p-4" id="confirm-backdrop">
+          <div class="card-swiss w-full max-w-md p-6 animate-modal-in shadow-2xl">
+            <h3 class="font-display font-bold text-lg text-deepblue">${escapeHTML(title)}</h3>
+            <p class="text-sm text-secondary mt-2 leading-relaxed">${escapeHTML(message)}</p>
+            <div class="flex items-center justify-end gap-2 mt-6">
+              <button id="confirm-cancel" class="btn-secondary px-4 py-2 text-sm">Болдырмау</button>
+              <button id="confirm-ok" class="px-4 py-2 text-sm font-semibold rounded-xl text-white transition-colors ${
+                danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-electric hover:bg-deepblue'
+              }">${escapeHTML(confirmText)}</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('confirm-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-backdrop') closeModal();
+      });
+      document.getElementById('confirm-cancel').addEventListener('click', closeModal);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        closeModal();
+        onConfirm();
+      });
+    }
+
+    /* Booking & Reschedule Modal with LIVE Overlap Conflict Validation */
+    function openBookingModal(prefill = {}) {
+      const editApt = prefill.editId ? Store.getAppointment(prefill.editId) : null;
+      const defaultSpId = editApt?.specialistId || prefill.specialistId || (Store.state.specialists[0]?.id || '');
+      const defaultDate = editApt?.date || prefill.date || Store.state.activeDate;
+      const defaultStart = editApt?.startTime || prefill.startTime || '11:00';
+      const defaultEnd = editApt?.endTime || prefill.endTime || '12:00';
+      const defaultClient = editApt?.clientName || prefill.clientName || '';
+      const defaultTopic = editApt?.topic || prefill.topic || '';
+
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 glass-backdrop flex items-center justify-center p-4 overflow-y-auto" id="booking-backdrop">
+          <div class="card-swiss w-full max-w-2xl p-6 animate-modal-in shadow-2xl my-8" id="booking-card">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-900/[0.06]">
+              <div>
+                <div class="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">${editApt ? 'УАҚЫТТЫ ӨЗГЕРТУ' : 'ЖАҢА ҚАБЫЛДАУ'}</div>
+                <h3 class="font-display font-extrabold text-xl text-deepblue mt-0.5">${editApt ? 'Жазбаны өңдеу' : 'Қабылдауға жазылу'}</h3>
+              </div>
+              <button id="booking-close" class="p-2 rounded-xl hover:bg-milky text-muted hover:text-graphite" aria-label="Жабу">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+
+            <form id="booking-form" class="mt-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Маман</label>
+                  <select id="bm-sp" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white">
+                    ${Store.state.specialists.map((s) => `<option value="${s.id}" ${s.id === defaultSpId ? 'selected' : ''}>${escapeHTML(s.name)} — ${escapeHTML(s.specialty)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Күні</label>
+                  <input id="bm-date" type="date" value="${defaultDate}" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Басталу уақыты</label>
+                  <input id="bm-start" type="time" value="${defaultStart}" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Аяқталу уақыты</label>
+                  <input id="bm-end" type="time" value="${defaultEnd}" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+              </div>
+
+              <!-- Quick duration + conflict demo button -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] text-muted mr-1">Ұзақтығы:</span>
+                  ${[30, 45, 60, 90].map((m) => `<button type="button" data-dur="${m}" class="px-2.5 py-1 rounded-lg bg-milky hover:bg-blue-50 hover:text-electric text-xs font-mono font-medium transition-colors">+${m} мин</button>`).join('')}
+                </div>
+                <button type="button" id="bm-test-conflict" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors">
+                  Қайшылықты сынау (10:30–11:30)
+                </button>
+              </div>
+
+              <!-- Live Slot Mini-Grid -->
+              <div class="p-3.5 rounded-xl bg-milky border border-slate-900/[0.06]">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-mono uppercase text-muted">Таңдалған күнгі слоттар (таңдау үшін басыңыз)</span>
+                </div>
+                <div id="bm-mini-slots" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+              </div>
+
+              <!-- LIVE Validation / Conflict Banner -->
+              <div id="bm-validation-banner"></div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Келушінің аты-жөні *</label>
+                  <input id="bm-client" type="text" value="${escapeHTML(defaultClient)}" placeholder="Мысалы: Асхат Мұратов" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Қабылдау тақырыбы *</label>
+                  <input id="bm-topic" type="text" value="${escapeHTML(defaultTopic)}" placeholder="Мысалы: Қаржылық кеңес" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
+                <button type="button" id="bm-cancel" class="btn-secondary px-4 py-2.5 text-sm">Болдырмау</button>
+                <button type="submit" id="bm-submit" class="btn-primary px-5 py-2.5 text-sm">${editApt ? 'Өзгерісті сақтау' : 'Жазба жасау'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+
+      const spEl = document.getElementById('bm-sp');
+      const dateEl = document.getElementById('bm-date');
+      const startEl = document.getElementById('bm-start');
+      const endEl = document.getElementById('bm-end');
+      const bannerEl = document.getElementById('bm-validation-banner');
+      const miniSlotsEl = document.getElementById('bm-mini-slots');
+      const cardEl = document.getElementById('booking-card');
+
+      function evaluate() {
+        const sp = Store.getSpecialist(spEl.value);
+        const date = dateEl.value;
+        const startTime = startEl.value;
+        const endTime = endEl.value;
+
+        // Render mini slots
+        const slots = sp ? OverlapEngine.generateSlots(sp, date, Store.state.appointments, editApt?.id || null) : [];
+        if (!sp || !OverlapEngine.isWorkingDay(sp, date)) {
+          miniSlotsEl.innerHTML = `<span class="text-xs text-amber-700">Маман бұл күні жұмыс істемейді.</span>`;
+        } else {
+          miniSlotsEl.innerHTML = slots.map((s) => {
+            if (s.free) {
+              return `<button type="button" data-mini-start="${s.startTime}" class="px-2 py-1 rounded-md text-[11px] font-mono font-medium bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 tabular-nums">${s.startTime}</button>`;
+            }
+            return `<span class="px-2 py-1 rounded-md text-[11px] font-mono bg-rose-50 border border-rose-200 text-rose-600 tabular-nums" title="${escapeHTML(s.conflict.clientName)}">${s.startTime}</span>`;
+          }).join('');
+          miniSlotsEl.querySelectorAll('[data-mini-start]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const dur = Math.max(30, toMinutes(endEl.value) - toMinutes(startEl.value) || 60);
+              startEl.value = b.dataset.miniStart;
+              endEl.value = fromMinutes(toMinutes(b.dataset.miniStart) + dur);
+              evaluate();
+            });
+          });
+        }
+
+        if (!sp || !date || !startTime || !endTime) {
+          bannerEl.innerHTML = '';
+          return { ok: false };
+        }
+
+        if (toMinutes(endTime) <= toMinutes(startTime)) {
+          bannerEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+              <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+              <div><strong>Қате уақыт аралығы:</strong> Аяқталу уақыты басталу уақытынан кейін болуы тиіс.</div>
+            </div>`;
+          return { ok: false, reason: 'invalid_range' };
+        }
+
+        // Overlap check (HIGHEST PRIORITY)
+        const check = checkOverlap(
+          Store.state.appointments,
+          { specialistId: sp.id, date, startTime, endTime },
+          editApt?.id || null
+        );
+        if (!check.valid && check.reason === 'overlap') {
+          const c = check.conflict;
+          const seg = getOverlapSegment(startTime, endTime, c.startTime, c.endTime);
+          bannerEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-start gap-2.5 shadow-sm">
+              <svg class="w-5 h-5 shrink-0 mt-0.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <div class="leading-relaxed">
+                <div class="font-bold text-rose-800">Қайшылық анықталды!</div>
+                <div>${c.startTime}–${c.endTime} аралығында «${escapeHTML(c.clientName)}» жазбасы бар. <span class="font-mono font-semibold">${seg}</span> аралығы қабаттасады.</div>
+              </div>
+            </div>`;
+          return { ok: false, reason: 'overlap', conflict: c };
+        }
+
+        if (!OverlapEngine.isWorkingDay(sp, date)) {
+          bannerEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+              <strong>Ескерту:</strong> Бұл күн маманның жұмыс кестесіне кірмейді.
+            </div>`;
+          return { ok: true, warning: true };
+        }
+
+        if (!OverlapEngine.isWithinWorkHours(sp, startTime, endTime)) {
+          bannerEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+              <strong>Ескерту:</strong> Таңдалған уақыт маманның жұмыс сағатынан (${sp.workStart}–${sp.workEnd}) тыс.
+            </div>`;
+          return { ok: true, warning: true };
+        }
+
+        bannerEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span class="font-semibold">Уақыт бос — жазба жасауға болады</span>
+          </div>`;
+        return { ok: true };
+      }
+
+      [spEl, dateEl, startEl, endEl].forEach((el) => el.addEventListener('change', evaluate));
+      [startEl, endEl].forEach((el) => el.addEventListener('input', evaluate));
+
+      root.querySelectorAll('[data-dur]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.dur);
+          if (startEl.value) {
+            endEl.value = fromMinutes(toMinutes(startEl.value) + mins);
+            evaluate();
+          }
+        });
+      });
+
+      document.getElementById('bm-test-conflict').addEventListener('click', () => {
+        spEl.value = 'sp-1';
+        dateEl.value = DEFAULT_DATE;
+        startEl.value = '10:30';
+        endEl.value = '11:30';
+        evaluate();
+        cardEl.classList.remove('animate-shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('animate-shake');
+        Toast.show('error', 'Уақыт қайшылығы (Тест)', '10:30–11:30 аралығы Айгүл Нұрланованың 10:00–11:00 жазбасымен қабаттасады!');
+      });
+
+      document.getElementById('booking-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'booking-backdrop') closeModal();
+      });
+      document.getElementById('booking-close').addEventListener('click', closeModal);
+      document.getElementById('bm-cancel').addEventListener('click', closeModal);
+
+      document.getElementById('booking-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = evaluate();
+        if (!res.ok) {
+          cardEl.classList.remove('animate-shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('animate-shake');
+          if (res.reason === 'overlap') {
+            Toast.show(
+              'error',
+              'Қайшылық анықталды!',
+              `${res.conflict.startTime}–${res.conflict.endTime} аралығында «${res.conflict.clientName}» жазбасы бар. Жазба сақталмады.`
+            );
+          } else {
+            Toast.show('error', 'Уақыт қатесі', 'Дұрыс уақыт аралығын таңдаңыз.');
+          }
+          return;
+        }
+
+        const clientName = document.getElementById('bm-client').value.trim();
+        const topic = document.getElementById('bm-topic').value.trim();
+        if (!clientName || !topic) {
+          Toast.show('error', 'Міндетті өрістер', 'Келушінің аты-жөнін және тақырыбын толтырыңыз.');
+          return;
+        }
+
+        if (editApt) {
+          editApt.specialistId = spEl.value;
+          editApt.date = dateEl.value;
+          editApt.startTime = startEl.value;
+          editApt.endTime = endEl.value;
+          editApt.clientName = clientName;
+          editApt.topic = topic;
+          Store.save();
+          closeModal();
+          Toast.show('success', 'Жазба жаңартылды', `${clientName} — ${startEl.value}–${endEl.value}`);
+        } else {
+          Store.state.appointments.push({
+            id: `apt-${Date.now()}`,
+            specialistId: spEl.value,
+            date: dateEl.value,
+            startTime: startEl.value,
+            endTime: endEl.value,
+            clientName,
+            topic,
+            status: 'scheduled',
+          });
+          Store.state.activeDate = dateEl.value;
+          Store.save();
+          closeModal();
+          Toast.show('success', 'Жаңа жазба жасалды', `${clientName} · ${startEl.value}–${endEl.value} уақытына сәтті тіркелді.`);
+        }
+        renderHeader();
+        renderMain(false);
+      });
+
+      evaluate();
+    }
+
+    /* Specialist Add/Edit Modal */
+    function openSpecialistModal(editId = null) {
+      const sp = editId ? Store.getSpecialist(editId) : null;
+      const selectedDays = sp ? [...sp.workingDays] : [1, 2, 3, 4, 5];
+      let selectedAccent = sp ? sp.accent : KK.accents[0];
+
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 glass-backdrop flex items-center justify-center p-4 overflow-y-auto" id="sp-backdrop">
+          <div class="card-swiss w-full max-w-lg p-6 animate-modal-in shadow-2xl my-8">
+            <div class="flex items-start justify-between pb-4 border-b border-slate-900/[0.06]">
+              <div>
+                <div class="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">${sp ? 'МАМАНДЫ ӨҢДЕУ' : 'ЖАҢА МАМАН'}</div>
+                <h3 class="font-display font-extrabold text-xl text-deepblue mt-0.5">${sp ? 'Маман деректері' : 'Маман қосу'}</h3>
+              </div>
+              <button id="sp-close" class="p-2 rounded-xl hover:bg-milky text-muted hover:text-graphite">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <form id="sp-form" class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-graphite mb-1.5">Аты-жөні *</label>
+                <input id="sf-name" type="text" value="${sp ? escapeHTML(sp.name) : ''}" placeholder="Мысалы: Арман Төлегенов" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Мамандығы *</label>
+                  <input id="sf-spec" type="text" value="${sp ? escapeHTML(sp.specialty) : ''}" placeholder="Мысалы: Қаржылық кеңесші" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Кабинет нөмірі *</label>
+                  <input id="sf-room" type="text" value="${sp ? escapeHTML(sp.room) : ''}" placeholder="A-204" required class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-milky border border-slate-900/[0.1] focus:bg-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-graphite mb-2">Жұмыс күндері *</label>
+                <div class="flex flex-wrap gap-1.5" id="sf-days">
+                  ${KK.monFirstDays.map((d) => `
+                    <button type="button" data-day-toggle="${d}" class="w-10 h-9 rounded-xl text-xs font-semibold transition-all ${
+                      selectedDays.includes(d) ? 'bg-deepblue text-white' : 'bg-milky text-secondary'
+                    }">${KK.weekdaysShort[d]}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Басталуы</label>
+                  <input id="sf-start" type="time" value="${sp ? sp.workStart : '09:00'}" class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-milky border border-slate-900/[0.1]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-graphite mb-1.5">Аяқталуы</label>
+                  <input id="sf-end" type="time" value="${sp ? sp.workEnd : '18:00'}" class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-milky border border-slate-900/[0.1]" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-graphite mb-2">Түс белгісі</label>
+                <div class="flex gap-2">
+                  ${KK.accents.map((col) => `
+                    <button type="button" data-accent="${col}" class="w-8 h-8 rounded-full transition-transform ${selectedAccent === col ? 'ring-2 ring-offset-2 ring-deepblue scale-110' : ''}" style="background:${col}"></button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
+                <button type="button" id="sf-cancel" class="btn-secondary px-4 py-2 text-sm">Болдырмау</button>
+                <button type="submit" class="btn-primary px-5 py-2 text-sm">${sp ? 'Сақтау' : 'Қосу'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('sp-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'sp-backdrop') closeModal();
+      });
+      document.getElementById('sp-close').addEventListener('click', closeModal);
+      document.getElementById('sf-cancel').addEventListener('click', closeModal);
+
+      root.querySelectorAll('[data-day-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.dataset.dayToggle);
+          const idx = selectedDays.indexOf(d);
+          if (idx >= 0) selectedDays.splice(idx, 1);
+          else selectedDays.push(d);
+          btn.className = `w-10 h-9 rounded-xl text-xs font-semibold transition-all ${
+            selectedDays.includes(d) ? 'bg-deepblue text-white' : 'bg-milky text-secondary'
+          }`;
+        });
+      });
+
+      root.querySelectorAll('[data-accent]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedAccent = btn.dataset.accent;
+          root.querySelectorAll('[data-accent]').forEach((b) => {
+            b.className = `w-8 h-8 rounded-full transition-transform ${b.dataset.accent === selectedAccent ? 'ring-2 ring-offset-2 ring-deepblue scale-110' : ''}`;
+          });
+        });
+      });
+
+      document.getElementById('sp-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('sf-name').value.trim();
+        const specialty = document.getElementById('sf-spec').value.trim();
+        const room = document.getElementById('sf-room').value.trim();
+        const workStart = document.getElementById('sf-start').value;
+        const workEnd = document.getElementById('sf-end').value;
+
+        if (!name || !specialty || !room) {
+          Toast.show('error', 'Міндетті өрістер', 'Барлық негізгі өрістерді толтырыңыз.');
+          return;
+        }
+        if (selectedDays.length === 0) {
+          Toast.show('error', 'Жұмыс күндері', 'Кем дегенде 1 жұмыс күнін таңдаңыз.');
+          return;
+        }
+        if (toMinutes(workEnd) <= toMinutes(workStart)) {
+          Toast.show('error', 'Уақыт қатесі', 'Аяқталу уақыты басталу уақытынан кейін болуы тиіс.');
+          return;
+        }
+
+        if (sp) {
+          Object.assign(sp, { name, specialty, room, workingDays: [...selectedDays].sort(), workStart, workEnd, accent: selectedAccent });
+          Toast.show('success', 'Маман жаңартылды', `«${name}» деректері сақталды.`);
+        } else {
+          Store.state.specialists.push({
+            id: `sp-${Date.now()}`,
+            name, specialty, room, workingDays: [...selectedDays].sort(), workStart, workEnd, accent: selectedAccent,
+          });
+          Toast.show('success', 'Маман қосылды', `«${name}» жүйеге сәтті тіркелді.`);
+        }
+        Store.save();
+        closeModal();
+        renderMain(false);
+      });
+    }
+
+    /* Specialist Individual Schedule Drawer */
+    function openSpecialistDrawer(spId) {
+      const sp = Store.getSpecialist(spId);
+      if (!sp) return;
+      const apts = Store.state.appointments
+        .filter((a) => a.specialistId === sp.id)
+        .sort((a, b) => a.date.localeCompare(b.date) || toMinutes(a.startTime) - toMinutes(b.startTime));
+
+      const root = document.getElementById('drawer-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 glass-backdrop flex justify-end" id="drawer-backdrop">
+          <div class="w-full max-w-md bg-white h-full shadow-2xl p-6 overflow-y-auto animate-drawer-in flex flex-col">
+            <div class="flex items-start justify-between pb-4 border-b border-slate-900/[0.08]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl text-white font-bold text-sm flex items-center justify-center" style="background:${sp.accent}">${getInitials(sp.name)}</div>
+                <div>
+                  <h3 class="font-display font-bold text-lg text-deepblue">${escapeHTML(sp.name)}</h3>
+                  <p class="text-xs text-secondary">${escapeHTML(sp.specialty)} · ${sp.room} · ${sp.workStart}–${sp.workEnd}</p>
+                </div>
+              </div>
+              <button id="drawer-close" class="p-2 rounded-xl hover:bg-milky text-muted hover:text-graphite">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="flex gap-2 my-4">
+              <button id="drawer-book-btn" class="btn-primary flex-1 py-2 text-xs">+ Жазба қосу</button>
+              <button id="drawer-open-sched" class="btn-secondary flex-1 py-2 text-xs">Кестеде ашу</button>
+            </div>
+            <div class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted mb-3">ЖЕКЕ ЖАЗБАЛАР (${apts.length})</div>
+            <div class="space-y-2.5 flex-1">
+              ${
+                apts.length === 0
+                  ? `<div class="py-10 text-center text-xs text-muted bg-milky rounded-xl">Әзірге жазбалар жоқ</div>`
+                  : apts.map((a) => {
+                      const st = KK.statuses[a.status] || KK.statuses.scheduled;
+                      return `
+                        <div class="p-3.5 rounded-xl border border-slate-900/[0.08] bg-milky/40">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-semibold text-deepblue tabular-nums">${formatDateShortKK(a.date)} · ${a.startTime}–${a.endTime}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}">${st.label}</span>
+                          </div>
+                          <div class="text-sm font-semibold text-graphite mt-1.5">${escapeHTML(a.clientName)}</div>
+                          <div class="text-xs text-secondary">${escapeHTML(a.topic)}</div>
+                        </div>
+                      `;
+                    }).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('drawer-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'drawer-backdrop') closeDrawer();
+      });
+      document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+      document.getElementById('drawer-book-btn').addEventListener('click', () => {
+        closeDrawer();
+        openBookingModal({ specialistId: sp.id, date: Store.state.activeDate });
+      });
+      document.getElementById('drawer-open-sched').addEventListener('click', () => {
+        Store.state.schedSpecialistFilter = sp.id;
+        closeDrawer();
+        navigate('schedule');
+      });
+    }
+
+    /* Appointment Detail Drawer */
+    function openAppointmentDetailDrawer(aptId) {
+      const apt = Store.getAppointment(aptId);
+      if (!apt) return;
+      const sp = Store.getSpecialist(apt.specialistId);
+      const st = KK.statuses[apt.status] || KK.statuses.scheduled;
+
+      const root = document.getElementById('drawer-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 glass-backdrop flex justify-end" id="drawer-backdrop">
+          <div class="w-full max-w-md bg-white h-full shadow-2xl p-6 overflow-y-auto animate-drawer-in flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between pb-4 border-b border-slate-900/[0.08]">
+                <div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
+                  <h3 class="font-display font-bold text-xl text-deepblue mt-3">${escapeHTML(apt.clientName)}</h3>
+                  <p class="text-sm text-secondary mt-0.5">${escapeHTML(apt.topic)}</p>
+                </div>
+                <button id="drawer-close" class="p-2 rounded-xl hover:bg-milky text-muted hover:text-graphite">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <div class="mt-5 space-y-3 text-sm">
+                <div class="p-3.5 rounded-xl bg-milky flex justify-between"><span class="text-secondary">Маман</span><span class="font-semibold text-graphite">${sp ? escapeHTML(sp.name) : '—'}</span></div>
+                <div class="p-3.5 rounded-xl bg-milky flex justify-between"><span class="text-secondary">Күні</span><span class="font-mono font-semibold text-graphite tabular-nums">${formatDateLongKK(apt.date)}</span></div>
+                <div class="p-3.5 rounded-xl bg-milky flex justify-between"><span class="text-secondary">Уақыт</span><span class="font-mono font-semibold text-electric tabular-nums">${apt.startTime}–${apt.endTime}</span></div>
+                <div class="p-3.5 rounded-xl bg-milky flex justify-between"><span class="text-secondary">Ұзақтығы</span><span class="font-mono font-semibold text-graphite tabular-nums">${toMinutes(apt.endTime) - toMinutes(apt.startTime)} мин</span></div>
+              </div>
+            </div>
+            <div class="space-y-2 pt-5 border-t border-slate-900/[0.08]">
+              ${apt.status !== 'completed' && apt.status !== 'cancelled' ? `<button id="ad-complete" class="btn-primary w-full py-2.5 text-sm">Қабылдауды аяқтау</button>` : ''}
+              <button id="ad-edit" class="btn-secondary w-full py-2.5 text-sm">Уақытты өзгерту</button>
+              ${apt.status !== 'cancelled' ? `<button id="ad-cancel" class="w-full py-2.5 text-sm font-semibold rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">Бас тарту</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('drawer-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'drawer-backdrop') closeDrawer();
+      });
+      document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+      document.getElementById('ad-complete')?.addEventListener('click', () => {
+        closeDrawer();
+        updateAppointmentStatus(apt.id, 'completed');
+      });
+      document.getElementById('ad-edit').addEventListener('click', () => {
+        closeDrawer();
+        openBookingModal({ editId: apt.id });
+      });
+      document.getElementById('ad-cancel')?.addEventListener('click', () => cancelAppointment(apt.id));
+    }
+
+    /* -------------------------------------------------------------------------
+       Boot & Global Events
+    ------------------------------------------------------------------------- */
+    function renderApp() {
+      renderNav();
+      renderHeader();
+      renderMain(false);
+    }
+
+    window.addEventListener('load', () => {
+      Store.init();
+      renderApp();
+
+      document.getElementById('header-new-apt-btn').addEventListener('click', () => {
+        openBookingModal({ date: Store.state.activeDate });
+      });
+      document.getElementById('header-date-input').addEventListener('change', (e) => {
+        if (e.target.value) Store.setActiveDate(e.target.value);
+      });
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Демо деректерді қалпына келтіру',
+          message: 'Барлық өзгерістер өшіріліп, бастапқы демо мамандар мен жазбалар қайтарылады.',
+          confirmText: 'Қалпына келтіру',
+          danger: false,
+          onConfirm: () => Store.resetDemo(true),
+        });
+      });
+      document.getElementById('global-search').addEventListener('input', (e) => {
+        Store.state.globalSearch = e.target.value;
+        renderMain(false);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+          closeDrawer();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
